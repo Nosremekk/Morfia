@@ -5,6 +5,7 @@ import com.ffmpegstudio.ui.component.UiComponents;
 import com.ffmpegstudio.ui.controller.MainLayoutController;
 import com.ffmpegstudio.ui.util.AsyncHelper;
 import com.ffmpegstudio.ui.util.I18n;
+import com.ffmpegstudio.ui.util.UiPreferences;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -43,7 +44,9 @@ public class FFmpegStudioApp extends Application {
             Parent root = loader.load();
             MainLayoutController mainController = loader.getController();
 
-            Scene scene = new Scene(root, 1200, 740);
+            double initialWidth = Math.max(960, UiPreferences.getWindowWidth(1200));
+            double initialHeight = Math.max(620, UiPreferences.getWindowHeight(740));
+            Scene scene = new Scene(root, initialWidth, initialHeight);
             applyTheme(scene, settings.theme());
             mainController.registerShortcuts(scene);
 
@@ -57,6 +60,9 @@ public class FFmpegStudioApp extends Application {
             primaryStage.setMinWidth(960);
             primaryStage.setMinHeight(620);
             primaryStage.setScene(scene);
+            if (UiPreferences.isWindowMaximized()) {
+                primaryStage.setMaximized(true);
+            }
 
             primaryStage.setOnCloseRequest(event -> {
                 int activeOperations = context.getTotalActiveOperationsCount();
@@ -68,11 +74,13 @@ public class FFmpegStudioApp extends Application {
                             I18n.get("shutdown.content")
                     );
                     if (confirmExit) {
+                        saveWindowBounds(primaryStage);
                         context.shutdown();
                         AsyncHelper.shutdown();
                         Platform.exit();
                     }
                 } else {
+                    saveWindowBounds(primaryStage);
                     context.shutdown();
                 }
             });
@@ -113,6 +121,11 @@ public class FFmpegStudioApp extends Application {
             sheets.add(themeUrl.toExternalForm());
         }
         return List.copyOf(sheets);
+    }
+
+    private static void saveWindowBounds(Stage stage) {
+        if (stage == null) return;
+        UiPreferences.saveWindowBounds(stage.getWidth(), stage.getHeight(), stage.isMaximized());
     }
 
     @Override

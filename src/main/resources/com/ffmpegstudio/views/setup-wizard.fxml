@@ -25,25 +25,29 @@
         <HBox alignment="CENTER_LEFT" spacing="12">
             <VBox spacing="4" HBox.hgrow="ALWAYS">
                 <Label fx:id="lblTitle" text="Assistente de Configuração do FFmpeg" styleClass="view-title"/>
-                <Label fx:id="lblStepIndicator" text="Etapa 1 de 9 — Boas-vindas" styleClass="text-secondary"/>
+                <Label fx:id="lblStepIndicator" text="Etapa 1 de 3 — Detecção Automática" styleClass="text-secondary"/>
             </VBox>
             <Button fx:id="btnSkipForNow" text="Configurar Depois" styleClass="button-outline" onAction="#handleSkipForNow"/>
         </HBox>
 
-        <ProgressBar fx:id="stepProgress" progress="0.11" maxWidth="Infinity" prefHeight="8"/>
+        <ProgressBar fx:id="stepProgress" progress="0.33" maxWidth="Infinity" prefHeight="8"/>
 
         <!-- Step Card -->
         <VBox spacing="14" styleClass="card">
-            <Label fx:id="lblStepHeading" text="1. Boas-vindas" styleClass="card-title"/>
+            <HBox alignment="CENTER_LEFT" spacing="10">
+                <Label fx:id="lblStepHeading" text="1. Detecção Automática" styleClass="card-title"/>
+                <Region HBox.hgrow="ALWAYS"/>
+                <Label fx:id="lblDetectionBadge" text="Verificando..." styleClass="badge, badge-info"/>
+            </HBox>
             <Label fx:id="lblStepDescription" wrapText="true" styleClass="text-secondary"
-                   text="Este aplicativo opera 100% offline e utiliza FFmpeg e FFprobe externos instalados no seu sistema. Nenhum executável é baixado automaticamente."/>
+                   text="Este aplicativo opera 100% offline e utiliza FFmpeg e FFprobe instalados no seu computador. Estamos detectando o sistema e validando os binários automaticamente."/>
 
             <!-- Interactive Step Content Container -->
             <VBox fx:id="stepContentBox" spacing="10"/>
 
-            <Separator/>
+            <Separator fx:id="manualSeparator"/>
 
-            <!-- Manual Executable Selection (visible in step 6 or always available as quick override) -->
+            <!-- Manual Executable Selection (shown in Step 2 or when auto-detection needs adjustment) -->
             <VBox fx:id="manualPathsBox" spacing="8">
                 <Label text="Caminhos dos Executáveis" styleClass="field-label"/>
                 <HBox spacing="8" alignment="CENTER_LEFT">
@@ -58,10 +62,10 @@
                 </HBox>
             </VBox>
 
-            <TextArea fx:id="txtDetailsOutput" editable="false" wrapText="true" prefRowCount="7" styleClass="mono-field"/>
+            <TextArea fx:id="txtDetailsOutput" editable="false" wrapText="true" prefRowCount="8" styleClass="mono-field"/>
 
             <HBox spacing="10" alignment="CENTER_RIGHT">
-                <Button fx:id="btnActionPrimary" text="Buscar Automaticamente" styleClass="button-outline" onAction="#handleStepAction"/>
+                <Button fx:id="btnActionPrimary" text="Detectar Novamente" styleClass="button-outline" onAction="#handleStepAction"/>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Button fx:id="btnPrev" text="Anterior" styleClass="button-outline" onAction="#handlePrevStep"/>
                 <Button fx:id="btnNext" text="Próximo" styleClass="button-primary" onAction="#handleNextStep"/>

@@ -135,6 +135,8 @@ public class JobQueueService implements ManageQueueUseCase {
         notifyQueueChanged();
         if (isRunning) {
             dispatchNext();
+        } else if (settingsUseCase != null && settingsUseCase.getSettings().autoStartQueue()) {
+            startQueue();
         }
     }
 
@@ -152,6 +154,8 @@ public class JobQueueService implements ManageQueueUseCase {
         notifyQueueChanged();
         if (isRunning) {
             dispatchNext();
+        } else if (settingsUseCase != null && settingsUseCase.getSettings().autoStartQueue()) {
+            startQueue();
         }
     }
 

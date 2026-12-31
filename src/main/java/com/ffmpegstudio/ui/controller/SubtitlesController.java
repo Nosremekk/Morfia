@@ -17,19 +17,28 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
+import javafx.scene.input.TransferMode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
 
 import java.io.File;
+import java.util.Locale;
+import java.util.Set;
 
 public class SubtitlesController {
 
+    private static final Set<String> SUBTITLE_EXTENSIONS = Set.of(".srt", ".ass", ".ssa", ".vtt", ".sup", ".sub");
+
+    @FXML private ScrollPane rootScroll;
+    @FXML private HBox mediaCard;
     @FXML private Label lblMediaName;
     @FXML private Label lblSubCount;
     @FXML private ListView<SubtitleStream> lvSubtitles;
+    @FXML private Button btnRevertDefaults;
     @FXML private ComboBox<SubtitleAction> cmbAction;
     @FXML private VBox boxFormat;
     @FXML private ComboBox<SubtitleFormat> cmbFormat;
@@ -127,6 +136,9 @@ public class SubtitlesController {
 
         btnExecute.disableProperty().bind(viewModel.isProcessingProperty().or(viewModel.currentMediaProperty().isNull()));
         btnQueue.disableProperty().bind(viewModel.isProcessingProperty().or(viewModel.currentMediaProperty().isNull()));
+        if (btnRevertDefaults != null) {
+            btnRevertDefaults.disableProperty().bind(viewModel.isProcessingProperty());
+        }
 
         viewModel.isProcessingProperty().addListener((obs, o, proc) -> {
             btnCancel.setVisible(proc);
@@ -175,6 +187,54 @@ public class SubtitlesController {
                 viewModel.titleProperty().set(sel.title());
                 viewModel.defaultFlagProperty().set(sel.isDefault());
                 viewModel.forcedFlagProperty().set(sel.isForced());
+            }
+        });
+
+        setupDragAndDrop();
+    }
+
+    private void setupDragAndDrop() {
+        if (rootScroll == null) return;
+        rootScroll.setOnDragOver(e -> {
+            if (e.getDragboard().hasFiles()) {
+                e.acceptTransferModes(TransferMode.COPY);
+                e.consume();
+            }
+        });
+        rootScroll.setOnDragEntered(e -> {
+            if (e.getDragboard().hasFiles() && mediaCard != null) {
+                if (!mediaCard.getStyleClass().contains("dropzone-hover")) {
+                    mediaCard.getStyleClass().add("dropzone-hover");
+                }
+            }
+        });
+        rootScroll.setOnDragExited(e -> {
+            if (mediaCard != null) {
+                mediaCard.getStyleClass().remove("dropzone-hover");
+            }
+        });
+        rootScroll.setOnDragDropped(e -> {
+            if (mediaCard != null) {
+                mediaCard.getStyleClass().remove("dropzone-hover");
+            }
+            if (e.getDragboard().hasFiles()) {
+                boolean handled = false;
+                for (File file : e.getDragboard().getFiles()) {
+                    if (file == null || !file.isFile()) continue;
+                    String lower = file.getName().toLowerCase(Locale.ROOT);
+                    boolean isSubtitle = SUBTITLE_EXTENSIONS.stream().anyMatch(lower::endsWith);
+                    if (isSubtitle) {
+                        viewModel.externalSubPathProperty().set(file.getAbsolutePath());
+                        viewModel.statusMessageProperty().set("Legenda externa selecionada: " + file.getName());
+                    } else {
+                        viewModel.loadMedia(file.toPath());
+                    }
+                    handled = true;
+                }
+                if (handled) {
+                    e.setDropCompleted(true);
+                }
+                e.consume();
             }
         });
     }
@@ -262,6 +322,17 @@ public class SubtitlesController {
         if (f != null) {
             viewModel.outputPathProperty().set(f.getAbsolutePath());
         }
+    }
+
+    @FXML
+    public void handleRevertDefaults() {
+        viewModel.externalSubPathProperty().set("");
+        viewModel.languageProperty().set("");
+        viewModel.titleProperty().set("");
+        viewModel.timeOffsetTextProperty().set("0.0");
+        viewModel.defaultFlagProperty().set(false);
+        viewModel.forcedFlagProperty().set(false);
+        viewModel.statusMessageProperty().set("Parâmetros de legenda revertidos para o padrão.");
     }
 
     @FXML public void handleExecute() { viewModel.execute(); }

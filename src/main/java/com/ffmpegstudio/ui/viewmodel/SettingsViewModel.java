@@ -33,6 +33,7 @@ public class SettingsViewModel {
     private final IntegerProperty cacheLimitMb = new SimpleIntegerProperty(256);
     private final IntegerProperty logRetentionDays = new SimpleIntegerProperty(14);
     private final BooleanProperty confirmationsEnabled = new SimpleBooleanProperty(true);
+    private final BooleanProperty autoStartQueue = new SimpleBooleanProperty(false);
 
     // Live validation states
     private final BooleanProperty testing = new SimpleBooleanProperty(false);
@@ -68,6 +69,7 @@ public class SettingsViewModel {
         cacheLimitMb.set(current.cacheLimitMb());
         logRetentionDays.set(current.logRetentionDays());
         confirmationsEnabled.set(current.confirmationsEnabled());
+        autoStartQueue.set(current.autoStartQueue());
 
         testExecutables();
     }
@@ -145,7 +147,7 @@ public class SettingsViewModel {
                 cacheLimitMb.get(),
                 logRetentionDays.get(),
                 confirmationsEnabled.get(),
-                current.autoStartQueue(),
+                autoStartQueue.get(),
                 current.defaultPresetId(),
                 current.preferHardwareAcceleration()
         );
@@ -166,6 +168,7 @@ public class SettingsViewModel {
         cacheLimitMb.set(defaults.cacheLimitMb());
         logRetentionDays.set(defaults.logRetentionDays());
         confirmationsEnabled.set(defaults.confirmationsEnabled());
+        autoStartQueue.set(defaults.autoStartQueue());
         com.ffmpegstudio.ui.util.I18n.setLocale(defaults.language());
         saveStatusMessage.set("Settings reset to defaults.");
         testExecutables();
@@ -188,6 +191,7 @@ public class SettingsViewModel {
     public IntegerProperty cacheLimitMbProperty() { return cacheLimitMb; }
     public IntegerProperty logRetentionDaysProperty() { return logRetentionDays; }
     public BooleanProperty confirmationsEnabledProperty() { return confirmationsEnabled; }
+    public BooleanProperty autoStartQueueProperty() { return autoStartQueue; }
     public BooleanProperty testingProperty() { return testing; }
     public BooleanProperty ffmpegValidProperty() { return ffmpegValid; }
     public BooleanProperty ffprobeValidProperty() { return ffprobeValid; }

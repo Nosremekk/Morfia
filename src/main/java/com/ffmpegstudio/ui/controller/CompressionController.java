@@ -9,17 +9,24 @@ import com.ffmpegstudio.domain.model.VideoCodecOption;
 import com.ffmpegstudio.infrastructure.platform.DesktopIntegrationService;
 import com.ffmpegstudio.infrastructure.platform.PlatformInfo;
 import com.ffmpegstudio.ui.AppContext;
+import com.ffmpegstudio.ui.FFmpegStudioApp;
 import com.ffmpegstudio.ui.util.AsyncHelper;
 import com.ffmpegstudio.ui.util.IconHelper;
 import com.ffmpegstudio.ui.viewmodel.CompressionViewModel;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonBar;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
+import javafx.scene.image.Image;
+import javafx.scene.image.ImageView;
 import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.HBox;
@@ -32,13 +39,16 @@ import java.awt.Desktop;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
+import java.util.Optional;
 
 public class CompressionController {
     private static final Logger logger = LoggerFactory.getLogger(CompressionController.class);
 
     @FXML private VBox dropZone;
     @FXML private VBox mediaInfoCard;
+    @FXML private ImageView imgThumbnail;
     @FXML private Label lblFileName;
     @FXML private Label lblOriginalSize;
     @FXML private Label lblMediaResolution;
@@ -49,6 +59,7 @@ public class CompressionController {
     @FXML private Button btnProfileLight;
     @FXML private Button btnProfileBalanced;
     @FXML private Button btnProfileAggressive;
+    @FXML private Button btnResetDefaults;
 
     @FXML private Slider sliderCrf;
     @FXML private Label lblCrfValue;
@@ -60,6 +71,7 @@ public class CompressionController {
 
     @FXML private TextField txtOutputPath;
     @FXML private TextField txtCommandPreview;
+    @FXML private Label lblOperationSummary;
 
     @FXML private VBox progressCard;
     @FXML private Label lblProgressTitle;
@@ -67,6 +79,7 @@ public class CompressionController {
     @FXML private Label lblStatus;
     @FXML private Label lblFps;
     @FXML private Label lblSpeed;
+    @FXML private Label lblEta;
 
     @FXML private HBox resultBox;
     @FXML private Label lblResultOriginalSize;
@@ -101,7 +114,19 @@ public class CompressionController {
         setupComboBoxes();
         setupDragAndDrop();
         setupBindings();
+        setupTooltips();
         setupIcons();
+    }
+
+    private void setupTooltips() {
+        sliderCrf.setTooltip(new Tooltip(
+                "Fator de qualidade constante (CRF). Valores maiores reduzem mais o tamanho do arquivo, mas diminuem a nitidez."));
+        cmbVideoCodec.setTooltip(new Tooltip(
+                "H.264 é compatível com praticamente qualquer aparelho; H.265 gera arquivos menores mantendo a qualidade."));
+        cmbSpeed.setTooltip(new Tooltip(
+                "Define quanto tempo o codificador dedica para otimizar a compressão. Mais lento = arquivo menor."));
+        cmbAudioBitrate.setTooltip(new Tooltip(
+                "Taxa de bits do áudio AAC. 128 kbps é ótimo para a maioria dos vídeos; 64–96 kbps economiza mais espaço."));
     }
 
     private void setupIcons() {
@@ -130,14 +155,30 @@ public class CompressionController {
     }
 
     private void setupDragAndDrop() {
-        dropZone.setOnDragOver(event -> {
-            if (event.getGestureSource() != dropZone && event.getDragboard().hasFiles()) {
+        attachDropTarget(dropZone);
+        if (mediaInfoCard != null) {
+            attachDropTarget(mediaInfoCard);
+        }
+    }
+
+    private void attachDropTarget(Node target) {
+        target.setOnDragOver(event -> {
+            if (event.getGestureSource() != target && event.getDragboard().hasFiles()) {
+                if (!target.getStyleClass().contains("drag-over")) {
+                    target.getStyleClass().add("drag-over");
+                }
                 event.acceptTransferModes(TransferMode.COPY);
             }
             event.consume();
         });
 
-        dropZone.setOnDragDropped(event -> {
+        target.setOnDragExited(event -> {
+            target.getStyleClass().remove("drag-over");
+            event.consume();
+        });
+
+        target.setOnDragDropped(event -> {
+            target.getStyleClass().remove("drag-over");
             Dragboard db = event.getDragboard();
             boolean success = false;
             if (db.hasFiles() && !db.getFiles().isEmpty()) {
@@ -198,14 +239,22 @@ public class CompressionController {
         viewModel.selectedProfileProperty().addListener((obs, oldV, profile) -> syncProfileHighlight(profile));
         syncProfileHighlight(viewModel.selectedProfileProperty().get());
 
-        // Command Preview
+        // Command Preview & Summary
         txtCommandPreview.textProperty().bind(viewModel.commandPreviewProperty());
+        if (lblOperationSummary != null) {
+            lblOperationSummary.textProperty().bind(viewModel.operationSummaryProperty());
+        }
 
         // Processing & Progress
         progressBar.progressProperty().bind(viewModel.progressPercentageProperty());
         lblFps.textProperty().bind(viewModel.currentFpsProperty());
         lblSpeed.textProperty().bind(viewModel.currentSpeedProperty());
-        lblStatus.textProperty().bind(viewModel.statusMessageProperty());
+        if (lblEta != null) {
+            lblEta.textProperty().bind(viewModel.etaTextProperty());
+        }
+        if (lblStatus != null) {
+            lblStatus.textProperty().bind(viewModel.statusMessageProperty());
+        }
         lblGlobalStatus.textProperty().bind(viewModel.statusMessageProperty());
 
         btnCompress.disableProperty().bind(viewModel.isProcessingProperty().or(viewModel.currentMediaFileProperty().isNull()));
@@ -224,6 +273,7 @@ public class CompressionController {
                     && dropZone.getScene().getWindow() != null
                     && dropZone.getScene().getWindow().isShowing()) {
                 Alert alert = new Alert(Alert.AlertType.WARNING);
+                FFmpegStudioApp.applyActiveTheme(alert.getDialogPane());
                 alert.setTitle("Aviso da Fila");
                 alert.setHeaderText("Não foi possível adicionar à fila");
                 alert.setContentText(newV);
@@ -254,7 +304,54 @@ public class CompressionController {
             if (hasMedia) {
                 updateMediaInfoDisplay(media);
             }
+            updateVideoThumbnail(media);
         });
+    }
+
+    private void updateVideoThumbnail(MediaFile media) {
+        if (imgThumbnail == null) {
+            return;
+        }
+        if (media == null || media.metadata() == null || media.metadata().primaryVideoStream().isEmpty()) {
+            imgThumbnail.setImage(null);
+            imgThumbnail.setVisible(false);
+            imgThumbnail.setManaged(false);
+            return;
+        }
+
+        Duration duration = media.metadata().duration();
+        Duration sampleTs = (duration != null && duration.toMillis() > 1500)
+                ? Duration.ofSeconds(1)
+                : Duration.ZERO;
+
+        AppContext.getInstance().getFilterPreviewService()
+                .generatePreviewAsync(media, sampleTs, List.of())
+                .thenAccept(result -> AsyncHelper.runOnUiThread(() -> {
+                    if (viewModel.currentMediaFileProperty().get() != media) {
+                        return;
+                    }
+                    if (result != null && result.originalFramePath() != null && Files.exists(result.originalFramePath())) {
+                        Image thumb = new Image(result.originalFramePath().toUri().toString(), 96, 54, true, true, true);
+                        imgThumbnail.setImage(thumb);
+                        imgThumbnail.setVisible(true);
+                        imgThumbnail.setManaged(true);
+                    } else {
+                        imgThumbnail.setImage(null);
+                        imgThumbnail.setVisible(false);
+                        imgThumbnail.setManaged(false);
+                    }
+                }))
+                .exceptionally(ex -> {
+                    logger.debug("Could not extract video thumbnail for {}", media.path(), ex);
+                    AsyncHelper.runOnUiThread(() -> {
+                        if (viewModel.currentMediaFileProperty().get() == media) {
+                            imgThumbnail.setImage(null);
+                            imgThumbnail.setVisible(false);
+                            imgThumbnail.setManaged(false);
+                        }
+                    });
+                    return null;
+                });
     }
 
     private void updateMediaInfoDisplay(MediaFile media) {
@@ -361,8 +458,79 @@ public class CompressionController {
     }
 
     @FXML
+    public void handleResetDefaults() {
+        viewModel.resetToDefaults();
+    }
+
+    @FXML
     public void handleCompress() {
+        if (!confirmOverwriteIfNeeded()) {
+            return;
+        }
         viewModel.startCompression();
+    }
+
+    private boolean confirmOverwriteIfNeeded() {
+        Path source = viewModel.sourceFilePathProperty().get();
+        String rawText = viewModel.outputPathTextProperty().get();
+        Path existingOut = viewModel.outputFilePathProperty().get();
+        if (source == null) {
+            return true;
+        }
+        Path outPath;
+        try {
+            if (rawText != null && !rawText.isBlank()) {
+                outPath = Path.of(rawText.trim()).toAbsolutePath().normalize();
+            } else if (existingOut != null) {
+                outPath = existingOut.toAbsolutePath().normalize();
+            } else {
+                return true;
+            }
+        } catch (Exception e) {
+            return true;
+        }
+
+        Path inPath = source.toAbsolutePath().normalize();
+        if (inPath.equals(outPath) || !Files.exists(outPath)) {
+            return true;
+        }
+
+        Path uniquePath = resolveUniquePath(outPath);
+        Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+        FFmpegStudioApp.applyActiveTheme(alert.getDialogPane());
+        alert.setTitle("Arquivo de destino já existe");
+        alert.setHeaderText("O arquivo \"" + outPath.getFileName() + "\" já existe na pasta de destino.");
+        alert.setContentText("Escolha se deseja salvar com um novo nome, substituir o arquivo existente ou cancelar.");
+
+        ButtonType btnRename = new ButtonType("Salvar como " + uniquePath.getFileName());
+        ButtonType btnOverwrite = new ButtonType("Substituir");
+        ButtonType btnCancelAction = new ButtonType("Cancelar", ButtonBar.ButtonData.CANCEL_CLOSE);
+        alert.getButtonTypes().setAll(btnRename, btnOverwrite, btnCancelAction);
+
+        Optional<ButtonType> choice = alert.showAndWait();
+        if (choice.isEmpty() || choice.get() == btnCancelAction) {
+            return false;
+        }
+        if (choice.get() == btnRename) {
+            viewModel.outputFilePathProperty().set(uniquePath);
+        }
+        return true;
+    }
+
+    private static Path resolveUniquePath(Path existing) {
+        Path parent = existing.getParent();
+        String fileName = existing.getFileName().toString();
+        int dot = fileName.lastIndexOf('.');
+        String base = dot > 0 ? fileName.substring(0, dot) : fileName;
+        String ext = dot > 0 ? fileName.substring(dot) : "";
+        int counter = 1;
+        Path candidate;
+        do {
+            String candidateName = base + " (" + counter + ")" + ext;
+            candidate = parent != null ? parent.resolve(candidateName) : Path.of(candidateName);
+            counter++;
+        } while (Files.exists(candidate));
+        return candidate;
     }
 
     @FXML

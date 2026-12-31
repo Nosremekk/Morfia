@@ -29,6 +29,7 @@ public class SettingsController {
     @FXML private Spinner<Integer> spinnerCacheLimit;
     @FXML private Spinner<Integer> spinnerLogRetention;
     @FXML private javafx.scene.control.CheckBox chkConfirmations;
+    @FXML private javafx.scene.control.CheckBox chkAutoStartQueue;
 
     @FXML private Circle dotFfmpeg;
     @FXML private Label lblFfmpegStatus;
@@ -94,6 +95,9 @@ public class SettingsController {
         });
 
         chkConfirmations.selectedProperty().bindBidirectional(viewModel.confirmationsEnabledProperty());
+        if (chkAutoStartQueue != null) {
+            chkAutoStartQueue.selectedProperty().bindBidirectional(viewModel.autoStartQueueProperty());
+        }
 
         spinnerConcurrency.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 16, 2));
         spinnerConcurrency.getValueFactory().valueProperty().addListener((obs, oldV, newV) -> {
@@ -190,7 +194,9 @@ public class SettingsController {
         }
         if (mainController != null) {
             mainController.applyLocalizedLabels();
+            mainController.reloadLocalizedViews();
             mainController.onSettingsUpdated();
+            mainController.showToast("Configurações salvas.");
         }
     }
 
@@ -202,7 +208,9 @@ public class SettingsController {
         }
         if (mainController != null) {
             mainController.applyLocalizedLabels();
+            mainController.reloadLocalizedViews();
             mainController.onSettingsUpdated();
+            mainController.showToast("Configurações restauradas para o padrão.");
         }
     }
 

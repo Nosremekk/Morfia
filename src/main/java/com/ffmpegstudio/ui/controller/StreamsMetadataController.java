@@ -19,8 +19,10 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.ScrollPane;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.TransferMode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -30,6 +32,8 @@ import java.io.File;
 
 public class StreamsMetadataController {
 
+    @FXML private ScrollPane rootScroll;
+    @FXML private HBox mediaCard;
     @FXML private Label lblMediaName;
     @FXML private ComboBox<ContainerFormat> cmbContainer;
     @FXML private ListView<StreamItem> lvStreams;
@@ -147,6 +151,45 @@ public class StreamsMetadataController {
                 }
             }
         });
+
+        setupDragAndDrop();
+    }
+
+    private void setupDragAndDrop() {
+        if (rootScroll == null) return;
+        rootScroll.setOnDragOver(e -> {
+            if (e.getDragboard().hasFiles()) {
+                e.acceptTransferModes(TransferMode.COPY);
+                e.consume();
+            }
+        });
+        rootScroll.setOnDragEntered(e -> {
+            if (e.getDragboard().hasFiles() && mediaCard != null) {
+                if (!mediaCard.getStyleClass().contains("dropzone-hover")) {
+                    mediaCard.getStyleClass().add("dropzone-hover");
+                }
+            }
+        });
+        rootScroll.setOnDragExited(e -> {
+            if (mediaCard != null) {
+                mediaCard.getStyleClass().remove("dropzone-hover");
+            }
+        });
+        rootScroll.setOnDragDropped(e -> {
+            if (mediaCard != null) {
+                mediaCard.getStyleClass().remove("dropzone-hover");
+            }
+            if (e.getDragboard().hasFiles()) {
+                e.getDragboard().getFiles().stream()
+                        .filter(File::isFile)
+                        .findFirst()
+                        .ifPresent(file -> {
+                            viewModel.loadMedia(file.toPath());
+                            e.setDropCompleted(true);
+                        });
+                e.consume();
+            }
+        });
     }
 
     @FXML
@@ -195,6 +238,8 @@ public class StreamsMetadataController {
             txtStreamTitle.setPrefWidth(130);
             txtStreamLang.setPromptText("Idioma");
             txtStreamLang.setPrefWidth(60);
+            chkInclude.setTooltip(new Tooltip("Marque para manter esta faixa no arquivo final; desmarque para removê-la."));
+            chkDefault.setTooltip(new Tooltip("Flag Default: define esta faixa como padrão ao reproduzir o arquivo no player."));
 
             btnUp.getStyleClass().addAll("button-outline", "button-sm");
             btnUp.setGraphic(IconHelper.createIcon(IconHelper.ICON_ARROW_UP, "button-icon", 0.75));

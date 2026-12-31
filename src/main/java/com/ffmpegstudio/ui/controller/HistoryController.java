@@ -44,6 +44,8 @@ public class HistoryController {
 
     @FXML private TextField txtSearch;
     @FXML private ComboBox<String> cmbStatusFilter;
+    @FXML private HBox historyFeedbackBox;
+    @FXML private Label lblHistoryFeedback;
     @FXML private ListView<JobHistoryEntry> lvHistory;
 
     @FXML private CheckBox chkIncludePaths;
@@ -252,6 +254,19 @@ public class HistoryController {
         alert.showAndWait();
     }
 
+    private void showHistoryFeedback(String message, boolean warning) {
+        if (lblHistoryFeedback != null) {
+            lblHistoryFeedback.setText(message != null ? message : "");
+        }
+        if (historyFeedbackBox != null) {
+            boolean hasMsg = message != null && !message.isBlank();
+            historyFeedbackBox.getStyleClass().removeAll("callout-info", "callout-warning");
+            historyFeedbackBox.getStyleClass().add(warning ? "callout-warning" : "callout-info");
+            historyFeedbackBox.setVisible(hasMsg);
+            historyFeedbackBox.setManaged(hasMsg);
+        }
+    }
+
     private class HistoryCell extends ListCell<JobHistoryEntry> {
         private final HBox root = new HBox(10);
         private final VBox info = new VBox(2);
@@ -260,8 +275,8 @@ public class HistoryController {
         private final Label lblOutput = new Label();
         private final Label lblDetails = new Label();
         private final Label lblBadge = new Label();
-        private final Button btnOpenDir = new Button("Pasta");
-        private final Button btnDup = new Button("Duplicar na Fila");
+        private final Button btnOpenDir = new Button("Abrir Pasta");
+        private final Button btnDup = new Button("Repetir / Duplicar na Fila");
         private final Button btnDel = new Button();
 
         HistoryCell() {
@@ -278,8 +293,13 @@ public class HistoryController {
             info.getChildren().addAll(titleRow, lblDetails);
             HBox.setHgrow(info, Priority.ALWAYS);
 
-            btnOpenDir.getStyleClass().addAll("button-outline", "button-sm");
+            btnOpenDir.getStyleClass().addAll("button-primary", "button-sm");
+            btnOpenDir.setGraphic(IconHelper.createIcon(IconHelper.ICON_FOLDER, "button-icon", 0.75));
+            btnOpenDir.setTooltip(new Tooltip("Abrir a pasta do arquivo de saída no gerenciador de arquivos"));
+
             btnDup.getStyleClass().addAll("button-outline", "button-sm");
+            btnDup.setTooltip(new Tooltip("Cria uma nova cópia desta operação na fila de processamento"));
+
             btnDel.getStyleClass().addAll("button-danger", "button-sm");
             btnDel.setGraphic(IconHelper.createIcon(IconHelper.ICON_STOP, "button-icon", 0.75));
             btnDel.setTooltip(new Tooltip("Excluir registro do histórico"));
@@ -313,28 +333,29 @@ public class HistoryController {
                 lblBadge.getStyleClass().add("badge-neutral");
             }
 
-            btnOpenDir.setOnAction(e -> com.ffmpegstudio.infrastructure.platform.DesktopIntegrationService.openDirectory(outPath));
+            btnOpenDir.setOnAction(e -> {
+                com.ffmpegstudio.infrastructure.platform.DesktopIntegrationService.openDirectory(outPath);
+                Path dir = outPath.getParent() != null ? outPath.getParent() : outPath;
+                showHistoryFeedback("Abrindo pasta de destino: " + dir, false);
+            });
 
             btnDup.setOnAction(e -> {
                 Optional<ProcessingJob> reconstructed = historyRepo.reconstructJob(item);
                 if (reconstructed.isEmpty()) {
-                    showWarningAlert(
-                            "Duplicação Indisponível",
-                            "Não foi possível reconstruir a operação do histórico.",
-                            "Esta operação não possui snapshot serializado compatível para duplicação na fila.");
+                    showHistoryFeedback(
+                            "Não foi possível repetir esta operação: snapshot incompatível para duplicação na fila.",
+                            true);
                     return;
                 }
                 try {
                     ProcessingJob duplicated = queueService.duplicateJob(reconstructed.get());
-                    showInfoAlert(
-                            "Tarefa Duplicada",
-                            "Operação adicionada à fila com sucesso.",
-                            "Destino: " + duplicated.getTargetOutputPath().getFileName());
+                    showHistoryFeedback(
+                            "Tarefa adicionada à fila com sucesso: " + duplicated.getTargetOutputPath().getFileName(),
+                            false);
                 } catch (IllegalArgumentException ex) {
-                    showWarningAlert(
-                            "Colisão na Fila",
-                            "Não foi possível duplicar a tarefa na fila.",
-                            ex.getMessage());
+                    showHistoryFeedback(
+                            "Não foi possível repetir a tarefa na fila: " + ex.getMessage(),
+                            true);
                 }
             });
 

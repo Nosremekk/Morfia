@@ -240,6 +240,38 @@ public final class QueueViewModel {
         queueUseCase.moveJobDown(jobId);
     }
 
+    public void reorderJob(String jobId, int targetIndex) {
+        if (jobId == null) return;
+        List<ProcessingJob> snapshot = queueUseCase.getAllJobs();
+        int currentIdx = -1;
+        for (int i = 0; i < snapshot.size(); i++) {
+            if (jobId.equals(snapshot.get(i).getId())) {
+                currentIdx = i;
+                break;
+            }
+        }
+        if (currentIdx < 0 || currentIdx == targetIndex || targetIndex < 0 || targetIndex >= snapshot.size()) {
+            return;
+        }
+        if (snapshot.get(currentIdx).getStatus() != JobStatus.PENDING
+                || snapshot.get(targetIndex).getStatus() != JobStatus.PENDING) {
+            return;
+        }
+        if (currentIdx > targetIndex) {
+            for (int i = currentIdx; i > targetIndex; i--) {
+                if (!queueUseCase.moveJobUp(jobId)) {
+                    break;
+                }
+            }
+        } else {
+            for (int i = currentIdx; i < targetIndex; i++) {
+                if (!queueUseCase.moveJobDown(jobId)) {
+                    break;
+                }
+            }
+        }
+    }
+
     public void removeJob(String jobId) {
         queueUseCase.removeJob(jobId);
     }

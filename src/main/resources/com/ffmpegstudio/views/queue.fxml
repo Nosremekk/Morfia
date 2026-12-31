@@ -56,12 +56,12 @@
             </VBox>
 
             <!-- Queue Jobs List -->
-            <VBox styleClass="card" spacing="10" VBox.vgrow="ALWAYS">
+            <VBox fx:id="queueListCard" styleClass="card" spacing="10" VBox.vgrow="ALWAYS">
                 <HBox alignment="CENTER_LEFT" spacing="10">
                     <Label text="Tarefas na Fila" styleClass="card-title"/>
                     <Label fx:id="lblJobsCount" text="0 tarefas" styleClass="badge, badge-neutral"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Label text="Reordene tarefas pendentes usando as ações de cada item" styleClass="text-muted"/>
+                    <Label text="Arraste tarefas pendentes para reordenar ou solte arquivos aqui para adicionar em lote" styleClass="text-muted"/>
                 </HBox>
 
                 <ListView fx:id="lvQueueJobs" prefHeight="420" styleClass="list-view"/>

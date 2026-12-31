@@ -67,12 +67,14 @@ public final class CompressionViewModel {
     private final IntegerProperty audioBitrateKbps = new SimpleIntegerProperty(128);
 
     private final StringProperty commandPreview = new SimpleStringProperty("");
+    private final StringProperty operationSummary = new SimpleStringProperty("");
     private final StringProperty statusMessage = new SimpleStringProperty("Selecione um arquivo de vídeo para comprimir.");
     private final StringProperty errorAlertMessage = new SimpleStringProperty("");
     private final BooleanProperty isProcessing = new SimpleBooleanProperty(false);
     private final DoubleProperty progressPercentage = new SimpleDoubleProperty(0.0);
     private final StringProperty currentFps = new SimpleStringProperty("-");
     private final StringProperty currentSpeed = new SimpleStringProperty("-");
+    private final StringProperty etaText = new SimpleStringProperty("-");
     private final StringProperty finalSizeText = new SimpleStringProperty("-");
     private final StringProperty compressionRatioText = new SimpleStringProperty("");
     private final BooleanProperty compressionSuccess = new SimpleBooleanProperty(false);
@@ -145,12 +147,31 @@ public final class CompressionViewModel {
             }
             updatePreview();
         });
-        selectedProfile.addListener((obs, oldV, profile) -> applyProfileDefaults(profile));
-        selectedVideoCodec.addListener((obs, oldV, codec) -> updatePreview());
-        crfValue.addListener((obs, oldV, crf) -> updatePreview());
-        selectedSpeed.addListener((obs, oldV, speed) -> updatePreview());
-        selectedResolution.addListener((obs, oldV, res) -> updatePreview());
-        audioBitrateKbps.addListener((obs, oldV, bit) -> updatePreview());
+        selectedProfile.addListener((obs, oldV, profile) -> {
+            applyProfileDefaults(profile);
+            updateOperationSummary();
+        });
+        selectedVideoCodec.addListener((obs, oldV, codec) -> {
+            updatePreview();
+            updateOperationSummary();
+        });
+        crfValue.addListener((obs, oldV, crf) -> {
+            updatePreview();
+            updateOperationSummary();
+        });
+        selectedSpeed.addListener((obs, oldV, speed) -> {
+            updatePreview();
+            updateOperationSummary();
+        });
+        selectedResolution.addListener((obs, oldV, res) -> {
+            updatePreview();
+            updateOperationSummary();
+        });
+        audioBitrateKbps.addListener((obs, oldV, bit) -> {
+            updatePreview();
+            updateOperationSummary();
+        });
+        updateOperationSummary();
     }
 
     public void loadMedia(Path path) {
@@ -260,6 +281,7 @@ public final class CompressionViewModel {
         isProcessing.set(true);
         compressionSuccess.set(false);
         progressPercentage.set(0.0);
+        etaText.set("-");
         statusMessage.set("Validando e preparando compressão...");
         finalSizeText.set("-");
         compressionRatioText.set("");
@@ -341,6 +363,67 @@ public final class CompressionViewModel {
         );
     }
 
+    public void resetToDefaults() {
+        selectedProfile.set(CompressionProfile.BALANCED);
+        selectedResolution.set(ResolutionPreset.ORIGINAL);
+        crfValue.set(CompressionProfile.BALANCED.suggestedCrf());
+        audioBitrateKbps.set(CompressionProfile.BALANCED.suggestedAudioBitrate());
+        selectedVideoCodec.set(VideoCodecOption.H264_LIBX264);
+        selectedSpeed.set(PresetSpeed.MEDIUM);
+        updatePreview();
+        updateOperationSummary();
+        statusMessage.set("Padrão equilibrado com resolução original restaurado.");
+    }
+
+    public final void updateOperationSummary() {
+        ResolutionPreset res = selectedResolution.get() != null ? selectedResolution.get() : ResolutionPreset.ORIGINAL;
+        VideoCodecOption codec = selectedVideoCodec.get() != null ? selectedVideoCodec.get() : VideoCodecOption.H264_LIBX264;
+        int crf = crfValue.get();
+        int audioKbps = audioBitrateKbps.get();
+
+        String resText = switch (res) {
+            case ORIGINAL -> "resolução original";
+            case P1080 -> "1080p";
+            case P720 -> "720p";
+            case P480 -> "480p";
+            case CUSTOM -> "resolução personalizada";
+        };
+
+        String qualityText;
+        if (crf <= 22) {
+            qualityText = "alta qualidade";
+        } else if (crf <= 27) {
+            qualityText = "qualidade equilibrada";
+        } else {
+            qualityText = "máxima redução";
+        }
+
+        String codecText = codec == VideoCodecOption.H265_LIBX265 ? "H.265" : "H.264";
+        operationSummary.set(String.format("Vai comprimir para MP4 %s (%s, %s, CRF %d), áudio AAC %d kbps.",
+                codecText, resText, qualityText, crf, audioKbps));
+    }
+
+    private static String formatReadableEta(long etaSeconds) {
+        if (etaSeconds < 0) {
+            return "-";
+        }
+        if (etaSeconds < 60) {
+            return "~" + etaSeconds + "s restantes";
+        }
+        long minutes = etaSeconds / 60;
+        long seconds = etaSeconds % 60;
+        if (minutes < 60) {
+            return seconds == 0
+                    ? "~" + minutes + "m restantes"
+                    : "~" + minutes + "m " + seconds + "s restantes";
+        }
+        long hours = minutes / 60;
+        long remMinutes = minutes % 60;
+        return remMinutes == 0
+                ? "~" + hours + "h restantes"
+                : "~" + hours + "h " + remMinutes + "m restantes";
+    }
+
     private void raiseErrorAlert(String message) {
         errorAlertMessage.set("");
         errorAlertMessage.set(message != null ? message : "");
@@ -357,6 +440,7 @@ public final class CompressionViewModel {
                 if (p.speedMultiplier() > 0) {
                     currentSpeed.set(String.format("%.2fx", p.speedMultiplier()));
                 }
+                etaText.set(formatReadableEta(p.etaSeconds()));
                 statusMessage.set(String.format("Comprimindo... %.1f%% (%s fps, %s)",
                         p.percentage(),
                         currentFps.get(),
@@ -412,12 +496,14 @@ public final class CompressionViewModel {
     public ObjectProperty<ResolutionPreset> selectedResolutionProperty() { return selectedResolution; }
     public IntegerProperty audioBitrateKbpsProperty() { return audioBitrateKbps; }
     public StringProperty commandPreviewProperty() { return commandPreview; }
+    public StringProperty operationSummaryProperty() { return operationSummary; }
     public StringProperty statusMessageProperty() { return statusMessage; }
     public StringProperty errorAlertMessageProperty() { return errorAlertMessage; }
     public BooleanProperty isProcessingProperty() { return isProcessing; }
     public DoubleProperty progressPercentageProperty() { return progressPercentage; }
     public StringProperty currentFpsProperty() { return currentFps; }
     public StringProperty currentSpeedProperty() { return currentSpeed; }
+    public StringProperty etaTextProperty() { return etaText; }
     public StringProperty finalSizeTextProperty() { return finalSizeText; }
     public StringProperty compressionRatioTextProperty() { return compressionRatioText; }
     public BooleanProperty compressionSuccessProperty() { return compressionSuccess; }

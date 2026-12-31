@@ -8,11 +8,12 @@
 <?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<ScrollPane fitToWidth="true" styleClass="content-area"
+<ScrollPane fx:id="rootScroll" fitToWidth="true" styleClass="content-area"
             xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.ffmpegstudio.ui.controller.SubtitlesController">
@@ -27,9 +28,13 @@
         <VBox spacing="16" styleClass="view-body">
 
             <!-- Source Video -->
-            <HBox styleClass="card" spacing="12" alignment="CENTER_LEFT">
-                <Button text="Selecionar Vídeo..." onAction="#handleSelectMedia" styleClass="button-outline"/>
-                <Label fx:id="lblMediaName" text="Nenhum arquivo selecionado" styleClass="card-title"/>
+            <HBox fx:id="mediaCard" styleClass="card" spacing="12" alignment="CENTER_LEFT">
+                <Button text="Selecionar Vídeo..." onAction="#handleSelectMedia" styleClass="button-outline">
+                    <tooltip>
+                        <Tooltip text="Escolha um vídeo ou arraste um vídeo/legenda (.srt, .ass, .vtt) diretamente para esta tela."/>
+                    </tooltip>
+                </Button>
+                <Label fx:id="lblMediaName" text="Nenhum arquivo selecionado (arraste um vídeo ou legenda aqui)" styleClass="card-title"/>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Label fx:id="lblSubCount" text="0 legendas" styleClass="badge, badge-neutral"/>
             </HBox>
@@ -42,20 +47,40 @@
 
             <!-- Subtitle Action Parameters -->
             <VBox styleClass="card" spacing="14">
-                <Label text="O que você deseja fazer?" styleClass="card-title"/>
+                <HBox alignment="CENTER_LEFT" spacing="10">
+                    <Label text="O que você deseja fazer?" styleClass="card-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="btnRevertDefaults" text="Reverter Padrão" onAction="#handleRevertDefaults" styleClass="button-outline">
+                        <tooltip>
+                            <Tooltip text="Limpa legenda externa, idioma, título, deslocamento de tempo e flags Default/Forced."/>
+                        </tooltip>
+                    </Button>
+                </HBox>
 
                 <HBox spacing="16">
                     <VBox spacing="6" HBox.hgrow="ALWAYS">
                         <Label text="Ação" styleClass="field-label"/>
-                        <ComboBox fx:id="cmbAction" maxWidth="Infinity"/>
+                        <ComboBox fx:id="cmbAction" maxWidth="Infinity">
+                            <tooltip>
+                                <Tooltip text="Soft-embed: adiciona legenda selecionável sem recodificar o vídeo. Burn-in: fixa a legenda permanentemente na imagem (recodifica). Extrair: exporta a faixa para arquivo separado."/>
+                            </tooltip>
+                        </ComboBox>
                     </VBox>
                     <VBox fx:id="boxFormat" spacing="6" prefWidth="200">
                         <Label text="Formato da Legenda" styleClass="field-label"/>
-                        <ComboBox fx:id="cmbFormat" maxWidth="Infinity"/>
+                        <ComboBox fx:id="cmbFormat" maxWidth="Infinity">
+                            <tooltip>
+                                <Tooltip text="Formato de saída ao extrair: SRT (universal), ASS (preserva estilos e fontes) ou VTT (web)."/>
+                            </tooltip>
+                        </ComboBox>
                     </VBox>
                     <VBox fx:id="boxContainer" spacing="6" prefWidth="170">
                         <Label text="Formato do Vídeo" styleClass="field-label"/>
-                        <ComboBox fx:id="cmbContainer" maxWidth="Infinity"/>
+                        <ComboBox fx:id="cmbContainer" maxWidth="Infinity">
+                            <tooltip>
+                                <Tooltip text="Contêiner de saída. MKV suporta quase todos os formatos de legenda (SRT, ASS, PGS); MP4 suporta texto simples (mov_text)."/>
+                            </tooltip>
+                        </ComboBox>
                     </VBox>
                 </HBox>
 
@@ -64,7 +89,11 @@
                 <VBox fx:id="boxExternalSub" spacing="6">
                     <Label fx:id="lblExternalSub" text="Arquivo de Legenda Externa (.srt, .ass, .vtt)" styleClass="field-label"/>
                     <HBox spacing="10" alignment="CENTER_LEFT">
-                        <TextField fx:id="txtExternalSub" HBox.hgrow="ALWAYS" promptText="Caminho para .srt, .ass, .vtt..."/>
+                        <TextField fx:id="txtExternalSub" HBox.hgrow="ALWAYS" promptText="Caminho para .srt, .ass, .vtt...">
+                            <tooltip>
+                                <Tooltip text="Arquivo de legenda externa (.srt, .ass, .ssa, .vtt, .sup). Você também pode arrastar e soltar o arquivo aqui."/>
+                            </tooltip>
+                        </TextField>
                         <Button text="Procurar..." onAction="#handleSelectExternalSub" styleClass="button-outline"/>
                     </HBox>
                 </VBox>
@@ -72,7 +101,11 @@
                 <HBox fx:id="boxMetadataRow" spacing="16" alignment="CENTER_LEFT">
                     <VBox fx:id="boxLanguage" spacing="6" prefWidth="130">
                         <Label text="Idioma (código ISO)" styleClass="field-label"/>
-                        <TextField fx:id="txtLanguage" promptText="por"/>
+                        <TextField fx:id="txtLanguage" promptText="por">
+                            <tooltip>
+                                <Tooltip text="Código ISO 639-2 de 3 letras (ex.: por = Português, eng = Inglês, spa = Espanhol, jpn = Japonês)."/>
+                            </tooltip>
+                        </TextField>
                     </VBox>
                     <VBox fx:id="boxTitle" spacing="6" HBox.hgrow="ALWAYS">
                         <Label text="Nome da Faixa" styleClass="field-label"/>
@@ -80,13 +113,25 @@
                     </VBox>
                     <VBox fx:id="boxOffset" spacing="6" prefWidth="160">
                         <Label text="Ajuste de Tempo (s)" styleClass="field-label"/>
-                        <TextField fx:id="txtOffset" promptText="0.0"/>
+                        <TextField fx:id="txtOffset" promptText="0.0">
+                            <tooltip>
+                                <Tooltip text="Deslocamento em segundos para sincronizar a legenda: positivo (+1.5) atrasa e negativo (-1.5) adianta."/>
+                            </tooltip>
+                        </TextField>
                     </VBox>
                 </HBox>
 
                 <HBox fx:id="boxFlags" spacing="20">
-                    <CheckBox fx:id="chkDefault" text="Ativar por padrão ao reproduzir (Default)"/>
-                    <CheckBox fx:id="chkForced" text="Exibir apenas falas estrangeiras (Forced)"/>
+                    <CheckBox fx:id="chkDefault" text="Ativar por padrão ao reproduzir (Default)">
+                        <tooltip>
+                            <Tooltip text="Flag Default: solicita ao player ativar esta legenda automaticamente ao abrir o vídeo."/>
+                        </tooltip>
+                    </CheckBox>
+                    <CheckBox fx:id="chkForced" text="Exibir apenas falas estrangeiras (Forced)">
+                        <tooltip>
+                            <Tooltip text="Flag Forced: marca a faixa como obrigatória para traduções de placas ou falas em idioma estrangeiro."/>
+                        </tooltip>
+                    </CheckBox>
                 </HBox>
 
                 <HBox spacing="10" alignment="CENTER_LEFT">

@@ -8,6 +8,7 @@
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
@@ -35,7 +36,7 @@
                     <Button text="Adicionar Vídeos..." onAction="#handleAddClips" styleClass="button-primary"/>
                     <Button text="Limpar" onAction="#handleClearClips" styleClass="button-outline"/>
                 </HBox>
-                <Label text="Arraste e solte arquivos aqui para adicioná-los na ordem em que serão unidos." styleClass="text-muted"/>
+                <Label text="Arraste arquivos do computador para adicionar ou arraste os itens da lista para reordenar a sequência." styleClass="text-muted"/>
                 <ListView fx:id="lvClips" prefHeight="240" styleClass="list-view"/>
             </VBox>
 
@@ -52,15 +53,27 @@
                         <HBox spacing="16">
                             <VBox spacing="6" HBox.hgrow="ALWAYS">
                                 <Label text="Modo de União" styleClass="field-label"/>
-                                <ComboBox fx:id="cmbMode" maxWidth="Infinity"/>
+                                <ComboBox fx:id="cmbMode" maxWidth="Infinity">
+                                    <tooltip>
+                                        <Tooltip text="União instantânea (stream copy): une os vídeos sem recodificar e sem perda de qualidade (exige mesmos codecs e resolução). Ajuste automático: recodifica para compatibilizar clipes diferentes."/>
+                                    </tooltip>
+                                </ComboBox>
                             </VBox>
                             <VBox spacing="6" prefWidth="150">
                                 <Label text="Formato do Arquivo" styleClass="field-label"/>
-                                <ComboBox fx:id="cmbContainer" maxWidth="Infinity"/>
+                                <ComboBox fx:id="cmbContainer" maxWidth="Infinity">
+                                    <tooltip>
+                                        <Tooltip text="Contêiner de saída (ex.: MP4, MKV). Define o formato final que empacota vídeo e áudio unidos."/>
+                                    </tooltip>
+                                </ComboBox>
                             </VBox>
                             <VBox spacing="6" prefWidth="210">
                                 <Label text="Resolução Alvo (ao ajustar)" styleClass="field-label"/>
-                                <ComboBox fx:id="cmbResolution" maxWidth="Infinity"/>
+                                <ComboBox fx:id="cmbResolution" maxWidth="Infinity">
+                                    <tooltip>
+                                        <Tooltip text="Resolução usada quando os vídeos precisam ser recodificados para ficarem compatíveis entre si."/>
+                                    </tooltip>
+                                </ComboBox>
                             </VBox>
                         </HBox>
                         <Label fx:id="lblCompatibility" text="" styleClass="text-secondary" wrapText="true"/>

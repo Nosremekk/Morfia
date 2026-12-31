@@ -25,6 +25,8 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
 import javafx.scene.image.ImageView;
+import javafx.scene.input.TransferMode;
+import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -37,6 +39,8 @@ import java.util.Locale;
 
 public class FiltersController {
 
+    @FXML private BorderPane rootPane;
+    @FXML private HBox mediaCard;
     @FXML private Label lblMediaName;
     @FXML private Label lblImpact;
     @FXML private Slider sliderTimestamp;
@@ -61,6 +65,7 @@ public class FiltersController {
     @FXML private Label lblParamHint;
 
     @FXML private ListView<MediaFilter> lvFilterChain;
+    @FXML private Button btnRevertFilters;
     @FXML private Label lblValidation;
     @FXML private TextArea txtCommandPreview;
     @FXML private TextField txtOutputPath;
@@ -151,6 +156,9 @@ public class FiltersController {
 
         btnExecute.disableProperty().bind(viewModel.isProcessingProperty().or(viewModel.currentMediaProperty().isNull()));
         btnQueue.disableProperty().bind(viewModel.isProcessingProperty().or(viewModel.currentMediaProperty().isNull()));
+        if (btnRevertFilters != null) {
+            btnRevertFilters.disableProperty().bind(viewModel.isProcessingProperty());
+        }
 
         viewModel.isProcessingProperty().addListener((obs, o, proc) -> {
             btnCancel.setVisible(proc);
@@ -175,7 +183,45 @@ public class FiltersController {
                 "Escolha um filtro acima e clique em Adicionar para montar o pipeline de efeitos."));
         lvFilterChain.setItems(viewModel.getFilterChain());
         lvFilterChain.setCellFactory(param -> new FilterCell());
+        setupDragAndDrop();
         refreshCommandPreview();
+    }
+
+    private void setupDragAndDrop() {
+        if (rootPane == null) return;
+        rootPane.setOnDragOver(e -> {
+            if (e.getDragboard().hasFiles()) {
+                e.acceptTransferModes(TransferMode.COPY);
+                e.consume();
+            }
+        });
+        rootPane.setOnDragEntered(e -> {
+            if (e.getDragboard().hasFiles() && mediaCard != null) {
+                if (!mediaCard.getStyleClass().contains("dropzone-hover")) {
+                    mediaCard.getStyleClass().add("dropzone-hover");
+                }
+            }
+        });
+        rootPane.setOnDragExited(e -> {
+            if (mediaCard != null) {
+                mediaCard.getStyleClass().remove("dropzone-hover");
+            }
+        });
+        rootPane.setOnDragDropped(e -> {
+            if (mediaCard != null) {
+                mediaCard.getStyleClass().remove("dropzone-hover");
+            }
+            if (e.getDragboard().hasFiles()) {
+                e.getDragboard().getFiles().stream()
+                        .filter(File::isFile)
+                        .findFirst()
+                        .ifPresent(file -> {
+                            viewModel.loadMedia(file.toPath());
+                            e.setDropCompleted(true);
+                        });
+                e.consume();
+            }
+        });
     }
 
     private void refreshCommandPreview() {
@@ -430,7 +476,12 @@ public class FiltersController {
         if (f != null) viewModel.outputPathProperty().set(f.getAbsolutePath());
     }
 
-    @FXML public void handleClearFilters() { viewModel.clearFilters(); }
+    @FXML
+    public void handleClearFilters() {
+        viewModel.clearFilters();
+        updateParamDefaults(cmbFilterPreset.getValue());
+        viewModel.statusMessageProperty().set("Cadeia de filtros limpa e parâmetros restaurados.");
+    }
     @FXML public void handleExecute() { viewModel.execute(); }
     @FXML public void handleAddToQueue() { viewModel.addToQueue(); }
     @FXML public void handleCancel() { viewModel.cancel(); }

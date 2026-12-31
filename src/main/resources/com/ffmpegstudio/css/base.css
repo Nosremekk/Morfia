@@ -1167,3 +1167,108 @@
     -fx-opacity: 0.48;
     -fx-cursor: default;
 }
+
+/* --------------------------------------------------------------------------
+   14. Global UX Enhancements: Toasts, Command Palette, Sticky Footer & Previews
+   -------------------------------------------------------------------------- */
+.toast {
+    -fx-background-color: -mf-bg-surface;
+    -fx-border-color: -mf-border-strong;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 10 14;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.35), 14, 0, 0, 4);
+}
+
+.toast-message {
+    -fx-text-fill: -mf-text-primary;
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+}
+
+.toast-action {
+    -fx-background-color: -mf-accent;
+    -fx-border-color: -mf-accent;
+    -fx-text-fill: -mf-accent-fg;
+    -fx-background-radius: 4;
+    -fx-border-radius: 4;
+    -fx-padding: 4 10;
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-cursor: hand;
+}
+
+.toast-action:hover {
+    -fx-background-color: -mf-accent-hover;
+    -fx-border-color: -mf-accent-hover;
+    -fx-text-fill: -mf-accent-fg;
+}
+
+.sticky-footer {
+    -fx-background-color: -mf-bg-surface;
+    -fx-border-color: -mf-border-subtle transparent transparent transparent;
+    -fx-border-width: 1 0 0 0;
+    -fx-padding: 12 24;
+}
+
+.command-palette {
+    -fx-background-color: -mf-bg-surface;
+    -fx-border-color: -mf-border-strong;
+    -fx-border-width: 1;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 14;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.42), 20, 0, 0, 6);
+}
+
+.command-palette .list-view {
+    -fx-background-color: -mf-bg-input;
+    -fx-border-color: -mf-border-subtle;
+}
+
+.quick-drop-bar {
+    -fx-background-color: -mf-bg-surface;
+    -fx-border-color: -mf-accent;
+    -fx-border-width: 1.5;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 14 18;
+}
+
+.thumb-preview {
+    -fx-background-color: -mf-preview-bg;
+    -fx-border-color: -mf-border-subtle;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 6;
+    -fx-alignment: CENTER;
+}
+
+.summary-banner {
+    -fx-background-color: -mf-info-bg;
+    -fx-border-color: -mf-info-border;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 12 16;
+}
+
+.waveform-frame {
+    -fx-background-color: -mf-preview-bg;
+    -fx-border-color: -mf-border-subtle;
+    -fx-border-width: 1;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+    -fx-padding: 8;
+}
+
+.drag-over {
+    -fx-background-color: -mf-info-bg;
+    -fx-border-color: -mf-accent;
+    -fx-border-width: 2;
+    -fx-border-style: dashed;
+    -fx-border-radius: 6;
+    -fx-background-radius: 6;
+}

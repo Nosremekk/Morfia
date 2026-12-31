@@ -25,6 +25,9 @@ import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.DataFormat;
+import javafx.scene.input.Dragboard;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -38,6 +41,8 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicLong;
 
 public class ConcatController {
+
+    private static final String CLIP_DRAG_PREFIX = "morfia-concat-clip:";
 
     @FXML private VBox clipsCard;
     @FXML private Label lblTotalDuration;
@@ -214,16 +219,30 @@ public class ConcatController {
         clipsCard.setOnDragOver(e -> {
             if (e.getDragboard().hasFiles()) {
                 e.acceptTransferModes(TransferMode.COPY);
+                e.consume();
             }
-            e.consume();
         });
-        clipsCard.setOnDragDropped(e -> {
+        clipsCard.setOnDragEntered(e -> {
             if (e.getDragboard().hasFiles()) {
-                List<Path> paths = e.getDragboard().getFiles().stream().map(File::toPath).toList();
-                viewModel.addFiles(paths);
-                e.setDropCompleted(true);
+                if (!clipsCard.getStyleClass().contains("dropzone-hover")) {
+                    clipsCard.getStyleClass().add("dropzone-hover");
+                }
             }
-            e.consume();
+        });
+        clipsCard.setOnDragExited(e -> clipsCard.getStyleClass().remove("dropzone-hover"));
+        clipsCard.setOnDragDropped(e -> {
+            clipsCard.getStyleClass().remove("dropzone-hover");
+            if (e.getDragboard().hasFiles()) {
+                List<Path> paths = e.getDragboard().getFiles().stream()
+                        .filter(File::isFile)
+                        .map(File::toPath)
+                        .toList();
+                if (!paths.isEmpty()) {
+                    viewModel.addFiles(paths);
+                    e.setDropCompleted(true);
+                }
+                e.consume();
+            }
         });
     }
 
@@ -309,6 +328,80 @@ public class ConcatController {
             });
 
             root.getChildren().addAll(info, btnUp, btnDown, btnDel);
+            setupCellDragReorder();
+        }
+
+        private int parseDraggedIndex(String payload) {
+            if (payload == null || !payload.startsWith(CLIP_DRAG_PREFIX)) return -1;
+            try {
+                return Integer.parseInt(payload.substring(CLIP_DRAG_PREFIX.length()));
+            } catch (NumberFormatException ex) {
+                return -1;
+            }
+        }
+
+        private void setupCellDragReorder() {
+            setOnDragDetected(event -> {
+                if (isEmpty() || getItem() == null) return;
+                Dragboard db = startDragAndDrop(TransferMode.MOVE);
+                ClipboardContent content = new ClipboardContent();
+                content.put(DataFormat.PLAIN_TEXT, CLIP_DRAG_PREFIX + getIndex());
+                db.setContent(content);
+                event.consume();
+            });
+
+            setOnDragOver(event -> {
+                Dragboard db = event.getDragboard();
+                if (db.hasString() && db.getString().startsWith(CLIP_DRAG_PREFIX)) {
+                    int fromIdx = parseDraggedIndex(db.getString());
+                    if (!isEmpty() && getItem() != null && fromIdx >= 0 && fromIdx != getIndex()) {
+                        event.acceptTransferModes(TransferMode.MOVE);
+                    }
+                    event.consume();
+                }
+            });
+
+            setOnDragEntered(event -> {
+                Dragboard db = event.getDragboard();
+                if (db.hasString() && db.getString().startsWith(CLIP_DRAG_PREFIX)) {
+                    int fromIdx = parseDraggedIndex(db.getString());
+                    if (!isEmpty() && getItem() != null && fromIdx >= 0 && fromIdx != getIndex()) {
+                        if (!getStyleClass().contains("dropzone-hover")) {
+                            getStyleClass().add("dropzone-hover");
+                        }
+                    }
+                }
+            });
+
+            setOnDragExited(event -> getStyleClass().remove("dropzone-hover"));
+
+            setOnDragDropped(event -> {
+                getStyleClass().remove("dropzone-hover");
+                Dragboard db = event.getDragboard();
+                if (db.hasString() && db.getString().startsWith(CLIP_DRAG_PREFIX)) {
+                    int fromIdx = parseDraggedIndex(db.getString());
+                    int toIdx = getIndex();
+                    if (!isEmpty() && getItem() != null && fromIdx >= 0 && toIdx >= 0
+                            && fromIdx != toIdx && toIdx < viewModel.getClips().size()) {
+                        if (fromIdx > toIdx) {
+                            for (int i = fromIdx; i > toIdx; i--) {
+                                viewModel.moveUp(i);
+                            }
+                        } else {
+                            for (int i = fromIdx; i < toIdx; i++) {
+                                viewModel.moveDown(i);
+                            }
+                        }
+                        event.setDropCompleted(true);
+                    }
+                    event.consume();
+                }
+            });
+
+            setOnDragDone(event -> {
+                getStyleClass().remove("dropzone-hover");
+                event.consume();
+            });
         }
 
         @Override

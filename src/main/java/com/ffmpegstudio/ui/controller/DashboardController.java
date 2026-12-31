@@ -2,6 +2,7 @@ package com.ffmpegstudio.ui.controller;
 
 import com.ffmpegstudio.ui.AppContext;
 import com.ffmpegstudio.ui.util.IconHelper;
+import com.ffmpegstudio.ui.util.UiPreferences;
 import com.ffmpegstudio.ui.viewmodel.DashboardViewModel;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
@@ -10,12 +11,15 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ProgressIndicator;
 import javafx.scene.input.MouseEvent;
 import javafx.scene.input.TransferMode;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
 import java.io.File;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 public class DashboardController {
@@ -29,6 +33,10 @@ public class DashboardController {
     @FXML private Button btnRefresh;
     @FXML private Button btnBrowseFiles;
     @FXML private VBox dropZone;
+    @FXML private VBox quickDropBox;
+    @FXML private Label lblQuickDropPrompt;
+    @FXML private FlowPane singleFileActionsBox;
+    @FXML private HBox multiFileActionsBox;
     @FXML private ProgressIndicator loadingSpinner;
     @FXML private GridPane quickActionsGrid;
     @FXML private VBox cardQuickConverter;
@@ -46,6 +54,7 @@ public class DashboardController {
 
     private DashboardViewModel viewModel;
     private MainLayoutController mainController;
+    private final List<Path> pendingDropFiles = new ArrayList<>();
 
     @FXML
     public void initialize() {
@@ -158,15 +167,114 @@ public class DashboardController {
             var db = event.getDragboard();
             boolean success = false;
             if (db.hasFiles() && !db.getFiles().isEmpty()) {
-                File file = db.getFiles().get(0);
-                if (mainController != null) {
-                    mainController.openFileInConverter(file.toPath());
+                List<File> droppedFiles = db.getFiles().stream()
+                        .filter(File::isFile)
+                        .toList();
+                if (!droppedFiles.isEmpty()) {
+                    UiPreferences.saveLastDirectory(droppedFiles.get(0));
+                    presentQuickDropChoices(droppedFiles.stream().map(File::toPath).toList());
+                    success = true;
                 }
-                success = true;
             }
             event.setDropCompleted(success);
             event.consume();
         });
+    }
+
+    private void presentQuickDropChoices(List<Path> files) {
+        pendingDropFiles.clear();
+        if (files == null || files.isEmpty()) {
+            hideQuickDropBar();
+            return;
+        }
+        pendingDropFiles.addAll(files);
+
+        boolean single = pendingDropFiles.size() == 1;
+        if (single) {
+            Path p = pendingDropFiles.get(0);
+            String name = p.getFileName() != null ? p.getFileName().toString() : p.toString();
+            lblQuickDropPrompt.setText("O que deseja fazer com " + name + "?");
+        } else {
+            lblQuickDropPrompt.setText("O que deseja fazer com " + pendingDropFiles.size() + " arquivos selecionados?");
+        }
+
+        singleFileActionsBox.setVisible(single);
+        singleFileActionsBox.setManaged(single);
+        multiFileActionsBox.setVisible(!single);
+        multiFileActionsBox.setManaged(!single);
+
+        quickDropBox.setVisible(true);
+        quickDropBox.setManaged(true);
+    }
+
+    private void hideQuickDropBar() {
+        pendingDropFiles.clear();
+        if (quickDropBox != null) {
+            quickDropBox.setVisible(false);
+            quickDropBox.setManaged(false);
+        }
+    }
+
+    @FXML
+    public void onDismissQuickDrop() {
+        hideQuickDropBar();
+    }
+
+    @FXML
+    public void onDropConverter() {
+        if (mainController == null || pendingDropFiles.isEmpty()) return;
+        Path target = pendingDropFiles.get(0);
+        hideQuickDropBar();
+        mainController.openFileInConverter(target);
+    }
+
+    @FXML
+    public void onDropCompression() {
+        if (mainController == null || pendingDropFiles.isEmpty()) return;
+        Path target = pendingDropFiles.get(0);
+        hideQuickDropBar();
+        mainController.openFileInCompression(target);
+    }
+
+    @FXML
+    public void onDropTools() {
+        if (mainController == null || pendingDropFiles.isEmpty()) return;
+        Path target = pendingDropFiles.get(0);
+        hideQuickDropBar();
+        mainController.openFileInTools(target);
+    }
+
+    @FXML
+    public void onDropExtractAudio() {
+        if (mainController == null || pendingDropFiles.isEmpty()) return;
+        Path target = pendingDropFiles.get(0);
+        hideQuickDropBar();
+        mainController.openFileInTools(target);
+    }
+
+    @FXML
+    public void onDropFilters() {
+        if (mainController == null || pendingDropFiles.isEmpty()) return;
+        Path target = pendingDropFiles.get(0);
+        hideQuickDropBar();
+        mainController.openFileInFilters(target);
+    }
+
+    @FXML
+    public void onDropConcat() {
+        if (mainController == null || pendingDropFiles.isEmpty()) return;
+        int count = pendingDropFiles.size();
+        hideQuickDropBar();
+        mainController.showConcat();
+        mainController.showToast("Juntar Vídeos aberto. Arraste ou adicione os " + count + " arquivos selecionados.");
+    }
+
+    @FXML
+    public void onDropBatchQueue() {
+        if (mainController == null || pendingDropFiles.isEmpty()) return;
+        List<Path> batch = List.copyOf(pendingDropFiles);
+        hideQuickDropBar();
+        mainController.enqueueBatchFiles(batch);
     }
 
     @FXML
@@ -175,14 +283,19 @@ public class DashboardController {
             return;
         }
         FileChooser chooser = new FileChooser();
-        chooser.setTitle("Selecionar Arquivo de Mídia");
+        chooser.setTitle("Selecionar Arquivo(s) de Mídia");
+        File lastDir = UiPreferences.getLastDirectory();
+        if (lastDir != null) {
+            chooser.setInitialDirectory(lastDir);
+        }
         chooser.getExtensionFilters().addAll(
                 new FileChooser.ExtensionFilter("Arquivos de Mídia", "*.mp4", "*.mkv", "*.avi", "*.mov", "*.mp3", "*.flac", "*.wav", "*.webm", "*.gif"),
                 new FileChooser.ExtensionFilter("Todos os Arquivos", "*.*")
         );
-        File selected = chooser.showOpenDialog(dropZone.getScene().getWindow());
-        if (selected != null && mainController != null) {
-            mainController.openFileInConverter(selected.toPath());
+        List<File> selected = chooser.showOpenMultipleDialog(dropZone.getScene().getWindow());
+        if (selected != null && !selected.isEmpty()) {
+            UiPreferences.saveLastDirectory(selected.get(0));
+            presentQuickDropChoices(selected.stream().map(File::toPath).toList());
         }
     }
 

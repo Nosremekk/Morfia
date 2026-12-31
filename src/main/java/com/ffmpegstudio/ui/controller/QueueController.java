@@ -19,6 +19,10 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.Tooltip;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.input.DataFormat;
+import javafx.scene.input.Dragboard;
+import javafx.scene.input.TransferMode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -32,6 +36,7 @@ import java.util.List;
 
 public class QueueController {
     private static final Logger logger = LoggerFactory.getLogger(QueueController.class);
+    private static final String JOB_DRAG_PREFIX = "morfia-queue-job:";
 
     @FXML private Button btnAddBatch;
     @FXML private ComboBox<ConversionPreset> cmbBatchPreset;
@@ -43,6 +48,7 @@ public class QueueController {
     @FXML private Label lblProgressPercent;
     @FXML private ProgressBar progressAggregate;
 
+    @FXML private VBox queueListCard;
     @FXML private Label lblJobsCount;
     @FXML private ListView<ProcessingJob> lvQueueJobs;
 
@@ -64,6 +70,7 @@ public class QueueController {
 
         setupPresetsComboBox();
         setupListView();
+        setupFileDragAndDrop();
         setupBindings();
     }
 
@@ -126,9 +133,41 @@ public class QueueController {
     private void setupListView() {
         lvQueueJobs.setPlaceholder(UiComponents.createEmptyState(
                 "Fila de processamento vazia",
-                "Adicione arquivos em lote acima ou envie tarefas das outras ferramentas para processar em sequência."));
+                "Adicione ou arraste arquivos aqui em lote, ou envie tarefas das outras ferramentas."));
         lvQueueJobs.setItems(viewModel.getJobsList());
         lvQueueJobs.setCellFactory(param -> new QueueJobListCell());
+    }
+
+    private void setupFileDragAndDrop() {
+        if (queueListCard == null) return;
+        queueListCard.setOnDragOver(e -> {
+            if (e.getDragboard().hasFiles()) {
+                e.acceptTransferModes(TransferMode.COPY);
+                e.consume();
+            }
+        });
+        queueListCard.setOnDragEntered(e -> {
+            if (e.getDragboard().hasFiles()) {
+                if (!queueListCard.getStyleClass().contains("dropzone-hover")) {
+                    queueListCard.getStyleClass().add("dropzone-hover");
+                }
+            }
+        });
+        queueListCard.setOnDragExited(e -> queueListCard.getStyleClass().remove("dropzone-hover"));
+        queueListCard.setOnDragDropped(e -> {
+            queueListCard.getStyleClass().remove("dropzone-hover");
+            if (e.getDragboard().hasFiles()) {
+                List<Path> paths = e.getDragboard().getFiles().stream()
+                        .filter(File::isFile)
+                        .map(File::toPath)
+                        .toList();
+                if (!paths.isEmpty()) {
+                    viewModel.addBatchFiles(paths, cmbBatchPreset.getValue());
+                    e.setDropCompleted(true);
+                }
+                e.consume();
+            }
+        });
     }
 
     @FXML
@@ -239,6 +278,73 @@ public class QueueController {
             controlsBox.setAlignment(Pos.CENTER_RIGHT);
 
             root.getChildren().addAll(infoBox, controlsBox);
+            setupCellDragReorder();
+        }
+
+        private void setupCellDragReorder() {
+            setOnDragDetected(event -> {
+                ProcessingJob item = getItem();
+                if (isEmpty() || item == null || item.getStatus() != JobStatus.PENDING) {
+                    return;
+                }
+                Dragboard db = startDragAndDrop(TransferMode.MOVE);
+                ClipboardContent content = new ClipboardContent();
+                content.put(DataFormat.PLAIN_TEXT, JOB_DRAG_PREFIX + item.getId());
+                db.setContent(content);
+                event.consume();
+            });
+
+            setOnDragOver(event -> {
+                Dragboard db = event.getDragboard();
+                if (db.hasString() && db.getString().startsWith(JOB_DRAG_PREFIX)) {
+                    ProcessingJob target = getItem();
+                    String draggedId = db.getString().substring(JOB_DRAG_PREFIX.length());
+                    if (!isEmpty() && target != null
+                            && target.getStatus() == JobStatus.PENDING
+                            && !draggedId.equals(target.getId())) {
+                        event.acceptTransferModes(TransferMode.MOVE);
+                    }
+                    event.consume();
+                }
+            });
+
+            setOnDragEntered(event -> {
+                Dragboard db = event.getDragboard();
+                if (db.hasString() && db.getString().startsWith(JOB_DRAG_PREFIX)) {
+                    ProcessingJob target = getItem();
+                    String draggedId = db.getString().substring(JOB_DRAG_PREFIX.length());
+                    if (!isEmpty() && target != null
+                            && target.getStatus() == JobStatus.PENDING
+                            && !draggedId.equals(target.getId())) {
+                        if (!getStyleClass().contains("dropzone-hover")) {
+                            getStyleClass().add("dropzone-hover");
+                        }
+                    }
+                }
+            });
+
+            setOnDragExited(event -> getStyleClass().remove("dropzone-hover"));
+
+            setOnDragDropped(event -> {
+                getStyleClass().remove("dropzone-hover");
+                Dragboard db = event.getDragboard();
+                if (db.hasString() && db.getString().startsWith(JOB_DRAG_PREFIX)) {
+                    ProcessingJob target = getItem();
+                    String draggedId = db.getString().substring(JOB_DRAG_PREFIX.length());
+                    if (!isEmpty() && target != null
+                            && target.getStatus() == JobStatus.PENDING
+                            && !draggedId.equals(target.getId())) {
+                        viewModel.reorderJob(draggedId, getIndex());
+                        event.setDropCompleted(true);
+                    }
+                    event.consume();
+                }
+            });
+
+            setOnDragDone(event -> {
+                getStyleClass().remove("dropzone-hover");
+                event.consume();
+            });
         }
 
         @Override

@@ -5,6 +5,7 @@
 <?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
@@ -52,11 +53,30 @@
             <!-- Primary Media Drop Zone -->
             <VBox fx:id="dropZone" styleClass="dropzone" spacing="12">
                 <VBox alignment="CENTER" spacing="4">
-                    <Label text="Arraste um vídeo ou áudio aqui para começar" styleClass="dropzone-title"/>
+                    <Label text="Arraste um ou mais vídeos/áudios aqui para começar" styleClass="dropzone-title"/>
                     <Label text="Compatível com MP4, MKV, MOV, WebM, MP3, WAV, FLAC, GIF e todos os formatos suportados" styleClass="dropzone-subtitle" wrapText="true"/>
                 </VBox>
                 <HBox alignment="CENTER">
-                    <Button fx:id="btnBrowseFiles" text="Selecionar Arquivo..." styleClass="button-primary" onAction="#onBrowseFiles"/>
+                    <Button fx:id="btnBrowseFiles" text="Selecionar Arquivo(s)..." styleClass="button-primary" onAction="#onBrowseFiles"/>
+                </HBox>
+            </VBox>
+
+            <!-- Smart Dropzone Quick Choice Bar -->
+            <VBox fx:id="quickDropBox" styleClass="quick-drop-bar" spacing="10" visible="false" managed="false">
+                <HBox alignment="CENTER_LEFT" spacing="10">
+                    <Label fx:id="lblQuickDropPrompt" text="O que deseja fazer com este arquivo?" styleClass="callout-title" wrapText="true" HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="btnDismissQuickDrop" text="Limpar" styleClass="button-outline, button-sm" onAction="#onDismissQuickDrop"/>
+                </HBox>
+                <FlowPane fx:id="singleFileActionsBox" hgap="8" vgap="8" visible="false" managed="false">
+                    <Button text="Converter" styleClass="button-primary, button-sm" onAction="#onDropConverter"/>
+                    <Button text="Reduzir Tamanho" styleClass="button-outline, button-sm" onAction="#onDropCompression"/>
+                    <Button text="Cortar / GIF" styleClass="button-outline, button-sm" onAction="#onDropTools"/>
+                    <Button text="Extrair Áudio" styleClass="button-outline, button-sm" onAction="#onDropExtractAudio"/>
+                    <Button text="Filtros" styleClass="button-outline, button-sm" onAction="#onDropFilters"/>
+                </FlowPane>
+                <HBox fx:id="multiFileActionsBox" spacing="10" alignment="CENTER_LEFT" visible="false" managed="false">
+                    <Button text="Juntar Vídeos" styleClass="button-primary, button-sm" onAction="#onDropConcat"/>
+                    <Button text="Adicionar à Fila (Lote)" styleClass="button-outline, button-sm" onAction="#onDropBatchQueue"/>
                 </HBox>
             </VBox>
 

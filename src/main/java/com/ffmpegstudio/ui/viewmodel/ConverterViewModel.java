@@ -77,6 +77,7 @@ public final class ConverterViewModel {
     private final StringProperty speedText = new SimpleStringProperty("-");
     private final StringProperty etaText = new SimpleStringProperty("-");
     private final StringProperty statusMessage = new SimpleStringProperty("Pronto para converter");
+    private final StringProperty operationSummary = new SimpleStringProperty("");
     private final StringProperty errorAlertMessage = new SimpleStringProperty("");
     private final StringProperty previewCommand = new SimpleStringProperty("");
     private final ObservableList<String> logLines = FXCollections.observableArrayList();
@@ -108,17 +109,34 @@ public final class ConverterViewModel {
             availablePresets.setAll(presetUseCase.getAllPresets());
         }
 
-        // Listen for setting modifications to refresh preview command
+        // Listen for setting modifications to refresh preview command & summary
         selectedContainer.addListener((obs, o, n) -> {
             updateSuggestedOutputPath();
             updatePreviewCommand();
+            updateOperationSummary();
         });
-        selectedVideoCodec.addListener((obs, o, n) -> updatePreviewCommand());
-        selectedAudioCodec.addListener((obs, o, n) -> updatePreviewCommand());
-        selectedPreset.addListener((obs, o, n) -> updatePreviewCommand());
-        crfValue.addListener((obs, o, n) -> updatePreviewCommand());
-        selectedResolution.addListener((obs, o, n) -> updatePreviewCommand());
+        selectedVideoCodec.addListener((obs, o, n) -> {
+            updatePreviewCommand();
+            updateOperationSummary();
+        });
+        selectedAudioCodec.addListener((obs, o, n) -> {
+            updatePreviewCommand();
+            updateOperationSummary();
+        });
+        selectedPreset.addListener((obs, o, n) -> {
+            updatePreviewCommand();
+            updateOperationSummary();
+        });
+        crfValue.addListener((obs, o, n) -> {
+            updatePreviewCommand();
+            updateOperationSummary();
+        });
+        selectedResolution.addListener((obs, o, n) -> {
+            updatePreviewCommand();
+            updateOperationSummary();
+        });
         outputPath.addListener((obs, o, n) -> updatePreviewCommand());
+        updateOperationSummary();
     }
 
     public void loadMediaFile(Path path) {
@@ -236,6 +254,7 @@ public final class ConverterViewModel {
         lastOutputPath.set(null);
         progressPercentage.set(0.0);
         progressText.set("0.0%");
+        etaText.set("-");
         statusMessage.set("Iniciando conversão...");
         logLines.clear();
 
@@ -245,7 +264,7 @@ public final class ConverterViewModel {
             progressText.set(String.format(java.util.Locale.US, "%.1f%%", p.percentage()));
             fpsText.set(p.currentFps() > 0 ? String.format(java.util.Locale.US, "%.1f", p.currentFps()) : "-");
             speedText.set(p.speedMultiplier() > 0 ? String.format(java.util.Locale.US, "%.2fx", p.speedMultiplier()) : "-");
-            etaText.set(p.etaSeconds() >= 0 ? FormatUtils.formatDuration(java.time.Duration.ofSeconds(p.etaSeconds())) : "-");
+            etaText.set(formatReadableEta(p.etaSeconds()));
 
             // Sync latest logs
             List<String> currentLogs = updatedJob.getLogLines();
@@ -323,6 +342,94 @@ public final class ConverterViewModel {
         }
     }
 
+    public com.ffmpegstudio.domain.model.ConversionPreset saveCurrentAsPreset(String presetName) {
+        if (presetUseCase == null || presetName == null || presetName.isBlank()) {
+            return null;
+        }
+        String cleanName = presetName.trim();
+        var preset = new com.ffmpegstudio.domain.model.ConversionPreset(
+                null,
+                cleanName,
+                operationSummary.get(),
+                "Personalizado",
+                buildCurrentSettings(),
+                false
+        );
+        presetUseCase.savePreset(preset);
+        availablePresets.setAll(presetUseCase.getAllPresets());
+        statusMessage.set("Preset salvo: " + cleanName);
+        return preset;
+    }
+
+    public final void updateOperationSummary() {
+        ContainerFormat container = selectedContainer.get() != null ? selectedContainer.get() : ContainerFormat.MP4;
+        VideoCodecOption videoCodec = selectedVideoCodec.get() != null ? selectedVideoCodec.get() : VideoCodecOption.H264_LIBX264;
+        AudioCodecOption audioCodec = selectedAudioCodec.get() != null ? selectedAudioCodec.get() : AudioCodecOption.AAC;
+        ResolutionPreset resolution = selectedResolution.get() != null ? selectedResolution.get() : ResolutionPreset.ORIGINAL;
+        int crf = crfValue.get();
+
+        boolean audioOnly = container == ContainerFormat.MP3
+                || container == ContainerFormat.FLAC
+                || videoCodec == VideoCodecOption.NONE;
+
+        String audioClause = switch (audioCodec) {
+            case NONE -> "sem áudio";
+            case COPY -> "copiando o áudio original";
+            case AAC -> "mantendo áudio AAC";
+            case MP3_LIBMP3LAME -> "com áudio MP3";
+            case OPUS -> "com áudio Opus";
+            case FLAC -> "com áudio FLAC sem perdas";
+        };
+
+        if (audioOnly) {
+            operationSummary.set("Vai salvar apenas o áudio em " + container.name() + ", " + audioClause + ".");
+            return;
+        }
+
+        String resText = switch (resolution) {
+            case ORIGINAL -> "resolução original";
+            case P1080 -> "1080p";
+            case P720 -> "720p";
+            case P480 -> "480p";
+            case CUSTOM -> "resolução personalizada";
+        };
+
+        String qualityText;
+        if (videoCodec == VideoCodecOption.COPY) {
+            qualityText = "cópia direta sem recodificar";
+        } else if (crf <= 18) {
+            qualityText = "alta qualidade";
+        } else if (crf <= 25) {
+            qualityText = "qualidade equilibrada";
+        } else {
+            qualityText = "arquivo compacto";
+        }
+
+        operationSummary.set(String.format("Vai salvar em %s (%s, %s), %s.",
+                container.name(), resText, qualityText, audioClause));
+    }
+
+    public static String formatReadableEta(long etaSeconds) {
+        if (etaSeconds < 0) {
+            return "-";
+        }
+        if (etaSeconds < 60) {
+            return "~" + etaSeconds + "s restantes";
+        }
+        long minutes = etaSeconds / 60;
+        long seconds = etaSeconds % 60;
+        if (minutes < 60) {
+            return seconds == 0
+                    ? "~" + minutes + "m restantes"
+                    : "~" + minutes + "m " + seconds + "s restantes";
+        }
+        long hours = minutes / 60;
+        long remMinutes = minutes % 60;
+        return remMinutes == 0
+                ? "~" + hours + "h restantes"
+                : "~" + hours + "h " + remMinutes + "m restantes";
+    }
+
     private void raiseErrorAlert(String message) {
         errorAlertMessage.set("");
         errorAlertMessage.set(message != null ? message : "");
@@ -385,6 +492,7 @@ public final class ConverterViewModel {
     public StringProperty speedTextProperty() { return speedText; }
     public StringProperty etaTextProperty() { return etaText; }
     public StringProperty statusMessageProperty() { return statusMessage; }
+    public StringProperty operationSummaryProperty() { return operationSummary; }
     public StringProperty errorAlertMessageProperty() { return errorAlertMessage; }
     public StringProperty previewCommandProperty() { return previewCommand; }
     public ObservableList<String> getLogLines() { return logLines; }

@@ -11,13 +11,14 @@
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<ScrollPane fitToWidth="true" styleClass="content-area"
+<ScrollPane fx:id="rootScroll" fitToWidth="true" styleClass="content-area"
             xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.ffmpegstudio.ui.controller.StreamsMetadataController">
@@ -32,12 +33,20 @@
         <VBox spacing="16" styleClass="view-body">
 
             <!-- Source Media -->
-            <HBox styleClass="card" spacing="12" alignment="CENTER_LEFT">
-                <Button text="Selecionar Mídia..." onAction="#handleSelectMedia" styleClass="button-outline"/>
-                <Label fx:id="lblMediaName" text="Nenhum arquivo selecionado" styleClass="card-title"/>
+            <HBox fx:id="mediaCard" styleClass="card" spacing="12" alignment="CENTER_LEFT">
+                <Button text="Selecionar Mídia..." onAction="#handleSelectMedia" styleClass="button-outline">
+                    <tooltip>
+                        <Tooltip text="Escolha um arquivo de mídia ou arraste e solte diretamente nesta tela."/>
+                    </tooltip>
+                </Button>
+                <Label fx:id="lblMediaName" text="Nenhum arquivo selecionado (arraste um arquivo aqui)" styleClass="card-title"/>
                 <Region HBox.hgrow="ALWAYS"/>
                 <Label text="Formato de Saída:" styleClass="text-secondary"/>
-                <ComboBox fx:id="cmbContainer" prefWidth="130"/>
+                <ComboBox fx:id="cmbContainer" prefWidth="130">
+                    <tooltip>
+                        <Tooltip text="Contêiner de saída (remux / stream copy): altera o formato do arquivo sem recodificar vídeo ou áudio."/>
+                    </tooltip>
+                </ComboBox>
             </HBox>
 
             <TabPane tabClosingPolicy="UNAVAILABLE" styleClass="card">
@@ -56,7 +65,11 @@
 
                         <HBox spacing="12" alignment="CENTER_RIGHT">
                             <Button fx:id="btnQueueRemux" text="Adicionar à Fila" onAction="#handleQueueRemux" styleClass="button-outline"/>
-                            <Button fx:id="btnExecuteRemux" text="Salvar faixas sem reconverter (rápido)" onAction="#handleExecuteRemux" styleClass="button-primary"/>
+                            <Button fx:id="btnExecuteRemux" text="Salvar faixas sem reconverter (rápido)" onAction="#handleExecuteRemux" styleClass="button-primary">
+                                <tooltip>
+                                    <Tooltip text="Stream copy (remux): copia apenas as faixas marcadas na ordem escolhida, sem recodificar e sem perda de qualidade."/>
+                                </tooltip>
+                            </Button>
                         </HBox>
                     </VBox>
                 </Tab>
@@ -114,8 +127,16 @@
                         </GridPane>
 
                         <HBox spacing="20">
-                            <CheckBox fx:id="chkClearAll" text="Remover todas as informações do arquivo"/>
-                            <CheckBox fx:id="chkPreserveChapters" text="Manter capítulos" selected="true"/>
+                            <CheckBox fx:id="chkClearAll" text="Remover todas as informações do arquivo">
+                                <tooltip>
+                                    <Tooltip text="Limpar metadados: remove todas as tags globais (título, artista, comentários, etc.) sem alterar o vídeo ou o áudio."/>
+                                </tooltip>
+                            </CheckBox>
+                            <CheckBox fx:id="chkPreserveChapters" text="Manter capítulos" selected="true">
+                                <tooltip>
+                                    <Tooltip text="Preserva os marcadores de capítulos originais no arquivo salvo."/>
+                                </tooltip>
+                            </CheckBox>
                         </HBox>
 
                         <VBox styleClass="callout, callout-info" spacing="4">
@@ -126,7 +147,11 @@
 
                         <HBox spacing="12" alignment="CENTER_RIGHT">
                             <Button fx:id="btnQueueMeta" text="Adicionar à Fila" onAction="#handleQueueMeta" styleClass="button-outline"/>
-                            <Button fx:id="btnExecuteMeta" text="Salvar informações sem reconverter" onAction="#handleExecuteMeta" styleClass="button-primary"/>
+                            <Button fx:id="btnExecuteMeta" text="Salvar informações sem reconverter" onAction="#handleExecuteMeta" styleClass="button-primary">
+                                <tooltip>
+                                    <Tooltip text="Grava os metadados editados usando stream copy (sem recodificar vídeo ou áudio)."/>
+                                </tooltip>
+                            </Button>
                         </HBox>
                     </VBox>
                 </Tab>

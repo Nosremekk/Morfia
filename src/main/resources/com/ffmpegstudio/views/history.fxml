@@ -41,6 +41,10 @@
                             <Button text="Limpar Histórico" onAction="#handleClearHistory" styleClass="button-danger"/>
                         </HBox>
 
+                        <HBox fx:id="historyFeedbackBox" styleClass="callout, callout-info" alignment="CENTER_LEFT" spacing="10" visible="false" managed="false">
+                            <Label fx:id="lblHistoryFeedback" text="" styleClass="callout-title" wrapText="true" HBox.hgrow="ALWAYS"/>
+                        </HBox>
+
                         <ListView fx:id="lvHistory" prefHeight="360" styleClass="list-view"/>
                     </VBox>
                 </Tab>
