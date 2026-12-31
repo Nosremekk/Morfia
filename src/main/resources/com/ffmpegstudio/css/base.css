@@ -190,7 +190,7 @@
     -fx-font-weight: bold;
 }
 
-.nav-button {
+.button.nav-button {
     -fx-background-color: transparent;
     -fx-border-color: transparent;
     -fx-border-width: 1;
@@ -205,35 +205,36 @@
     -fx-graphic-text-gap: 11;
 }
 
-.nav-button:hover {
+.button.nav-button:hover {
     -fx-background-color: -mf-bg-surface-alt;
+    -fx-border-color: transparent;
     -fx-text-fill: -mf-text-primary;
 }
 
-.nav-button:hover .nav-icon {
+.button.nav-button:hover .nav-icon {
     -fx-fill: transparent;
     -fx-stroke: -mf-text-primary;
 }
 
-.nav-button:focused {
+.button.nav-button:focused {
     -fx-border-color: -mf-accent;
     -fx-border-width: 1.5;
 }
 
-.nav-button-active {
+.button.nav-button-active {
     -fx-background-color: -mf-accent;
     -fx-border-color: -mf-accent;
     -fx-text-fill: -mf-accent-fg;
 }
 
-.nav-button-active:hover {
+.button.nav-button-active:hover {
     -fx-background-color: -mf-accent-hover;
     -fx-border-color: -mf-accent-hover;
     -fx-text-fill: -mf-accent-fg;
 }
 
-.nav-button-active .nav-icon,
-.nav-button-active:hover .nav-icon {
+.button.nav-button-active .nav-icon,
+.button.nav-button-active:hover .nav-icon {
     -fx-fill: transparent;
     -fx-stroke: -mf-accent-fg;
 }

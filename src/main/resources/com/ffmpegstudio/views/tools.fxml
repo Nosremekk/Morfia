@@ -30,8 +30,8 @@
     <VBox spacing="16">
         <!-- Header -->
         <VBox styleClass="view-header" spacing="4">
-            <Label text="Cortar, Áudio, GIF &amp; Imagens" styleClass="view-title"/>
-            <Label text="Extraia e nivele áudios, corte trechos de vídeo, gere GIFs, sequências de frames ou converta imagens."
+            <Label text="%tools.title" styleClass="view-title"/>
+            <Label text="%tools.subtitle"
                    styleClass="view-subtitle"/>
         </VBox>
 
@@ -39,18 +39,18 @@
 
             <!-- File Drop / Source Card -->
             <HBox fx:id="sourceBox" styleClass="card" spacing="16" alignment="CENTER_LEFT">
-                <Button fx:id="btnSelectFile" text="Selecionar Mídia..." onAction="#handleSelectFile" styleClass="button-outline"/>
+                <Button fx:id="btnSelectFile" text="%common.select_media" onAction="#handleSelectFile" styleClass="button-outline"/>
                 <VBox spacing="2" HBox.hgrow="ALWAYS">
-                    <Label fx:id="lblFileName" text="Nenhum arquivo selecionado" styleClass="card-title"/>
-                    <Label fx:id="lblMediaSummary" text="Arraste um vídeo ou áudio para esta área ou clique em Selecionar Mídia" styleClass="card-subtitle"/>
+                    <Label fx:id="lblFileName" text="%common.none_selected" styleClass="card-title"/>
+                    <Label fx:id="lblMediaSummary" text="%tools.source.hint" styleClass="card-subtitle"/>
                 </VBox>
                 <Label fx:id="lblDurationBadge" text="-" styleClass="badge, badge-neutral"/>
             </HBox>
 
             <!-- 1-Line Operation Summary -->
             <HBox styleClass="callout, callout-info" alignment="CENTER_LEFT" spacing="10">
-                <Label text="Resumo:" styleClass="callout-title"/>
-                <Label fx:id="lblToolsSummary" text="Selecione um arquivo de mídia para configurar a operação."
+                <Label text="%tools.summary.label" styleClass="callout-title"/>
+                <Label fx:id="lblToolsSummary" text="%tools.summary.initial"
                        styleClass="text-secondary" wrapText="true" HBox.hgrow="ALWAYS"/>
             </HBox>
 
@@ -58,39 +58,39 @@
             <TabPane fx:id="toolsTabPane" tabClosingPolicy="UNAVAILABLE" styleClass="card">
 
                 <!-- TAB 1: ÁUDIO -->
-                <Tab text="Áudio &amp; Volume">
+                <Tab text="%tools.tab.audio">
                     <VBox spacing="16">
                         <padding><Insets top="14"/></padding>
-                        <Label text="Extração e Ajuste de Áudio" styleClass="card-title"/>
-                        <Label text="Extraia o áudio do vídeo, ajuste o volume ou nivele automaticamente no padrão EBU R128." styleClass="text-secondary"/>
+                        <Label text="%tools.audio.title" styleClass="card-title"/>
+                        <Label text="%tools.audio.subtitle" styleClass="text-secondary"/>
 
                         <HBox spacing="16">
                             <VBox spacing="6" HBox.hgrow="ALWAYS">
-                                <Label text="Formato de Saída:" styleClass="text-secondary"/>
+                                <Label text="%tools.audio.output_format" styleClass="text-secondary"/>
                                 <ComboBox fx:id="cmbAudioFormat" maxWidth="Infinity"/>
                             </VBox>
                             <VBox spacing="6" HBox.hgrow="ALWAYS">
-                                <Label text="Taxa de Bits (Bitrate):" styleClass="text-secondary"/>
+                                <Label text="%tools.audio.bitrate" styleClass="text-secondary"/>
                                 <ComboBox fx:id="cmbAudioBitrate" maxWidth="Infinity"/>
                             </VBox>
                             <VBox spacing="6" HBox.hgrow="ALWAYS">
-                                <Label text="Canais:" styleClass="text-secondary"/>
+                                <Label text="%tools.audio.channels" styleClass="text-secondary"/>
                                 <ComboBox fx:id="cmbAudioChannels" maxWidth="Infinity"/>
                             </VBox>
                             <VBox spacing="6" HBox.hgrow="ALWAYS">
-                                <Label text="Frequência (Sample Rate):" styleClass="text-secondary"/>
+                                <Label text="%tools.audio.sample_rate" styleClass="text-secondary"/>
                                 <ComboBox fx:id="cmbAudioSampleRate" maxWidth="Infinity"/>
                             </VBox>
                         </HBox>
 
                         <HBox spacing="16" alignment="CENTER_LEFT">
                             <VBox spacing="6" HBox.hgrow="ALWAYS">
-                                <Label text="Faixa de Áudio de Origem:" styleClass="text-secondary"/>
+                                <Label text="%tools.audio.source_track" styleClass="text-secondary"/>
                                 <ComboBox fx:id="cmbAudioTracks" maxWidth="Infinity"/>
                             </VBox>
                             <VBox spacing="6" HBox.hgrow="ALWAYS">
                                 <HBox alignment="CENTER_LEFT" spacing="8">
-                                    <Label text="Ajuste de Volume:" styleClass="text-secondary"/>
+                                    <Label text="%tools.audio.volume" styleClass="text-secondary"/>
                                     <Label fx:id="lblVolumeValue" text="100%" styleClass="badge, badge-info"/>
                                 </HBox>
                                 <Slider fx:id="sliderVolume" min="0.25" max="2.0" value="1.0" blockIncrement="0.05"/>
@@ -98,19 +98,19 @@
                         </HBox>
 
                         <HBox alignment="CENTER_LEFT" spacing="12" styleClass="callout, callout-info">
-                            <CheckBox fx:id="chkLoudnorm" text="Nivelar volume automaticamente (EBU R128)" styleClass="callout-title"/>
-                            <Label text="Equilibra automaticamente o volume entre trechos baixos e altos." styleClass="text-secondary"/>
+                            <CheckBox fx:id="chkLoudnorm" text="%tools.audio.loudnorm" styleClass="callout-title"/>
+                            <Label text="%tools.audio.loudnorm_desc" styleClass="text-secondary"/>
                         </HBox>
 
                         <!-- Waveform & Audio Preview (MediaPreviewService) -->
                         <VBox spacing="10" styleClass="section-divider">
                             <HBox alignment="CENTER_LEFT" spacing="12">
                                 <VBox spacing="2" HBox.hgrow="ALWAYS">
-                                    <Label text="Prévia de Áudio e Forma de Onda" styleClass="section-title"/>
-                                    <Label fx:id="lblWaveformStatus" text="Carregue uma mídia com áudio para visualizar a forma de onda." styleClass="card-subtitle"/>
+                                    <Label text="%tools.audio.waveform_title" styleClass="section-title"/>
+                                    <Label fx:id="lblWaveformStatus" text="%tools.audio.waveform_initial" styleClass="card-subtitle"/>
                                 </VBox>
-                                <Button fx:id="btnPlayAudioPreview" text="Ouvir Prévia" onAction="#handlePlayAudioPreview" styleClass="button-outline, button-sm"/>
-                                <Button fx:id="btnStopAudioPreview" text="Parar" onAction="#handleStopAudioPreview" styleClass="button-outline, button-sm"/>
+                                <Button fx:id="btnPlayAudioPreview" text="%tools.audio.play_preview" onAction="#handlePlayAudioPreview" styleClass="button-outline, button-sm"/>
+                                <Button fx:id="btnStopAudioPreview" text="%tools.audio.stop_preview" onAction="#handleStopAudioPreview" styleClass="button-outline, button-sm"/>
                             </HBox>
                             <StackPane styleClass="preview-frame">
                                 <Canvas fx:id="canvasWaveform" width="560" height="64"/>
@@ -118,50 +118,50 @@
                         </VBox>
 
                         <HBox spacing="12" alignment="CENTER_RIGHT">
-                            <Button fx:id="btnAudioQueue" text="Adicionar à Fila" onAction="#handleAudioAddToQueue" styleClass="button-outline"/>
-                            <Button fx:id="btnAudioExecute" text="Extrair / Converter Áudio" onAction="#handleAudioExecute" styleClass="button-primary"/>
+                            <Button fx:id="btnAudioQueue" text="%common.add_to_queue" onAction="#handleAudioAddToQueue" styleClass="button-outline"/>
+                            <Button fx:id="btnAudioExecute" text="%tools.audio.execute" onAction="#handleAudioExecute" styleClass="button-primary"/>
                         </HBox>
                     </VBox>
                 </Tab>
 
                 <!-- TAB 2: CORTE (TRIM) -->
-                <Tab text="Corte de Vídeo">
+                <Tab text="%tools.tab.trim">
                     <VBox spacing="16">
                         <padding><Insets top="14"/></padding>
-                        <Label text="Cortar Trecho de Vídeo" styleClass="card-title"/>
-                        <Label text="Defina o intervalo de tempo que deseja manter no vídeo final." styleClass="text-secondary"/>
+                        <Label text="%tools.trim.title" styleClass="card-title"/>
+                        <Label text="%tools.trim.subtitle" styleClass="text-secondary"/>
 
                         <HBox spacing="20" alignment="CENTER_LEFT">
                             <VBox spacing="6">
-                                <Label text="Ponto Inicial (Início):" styleClass="text-secondary"/>
+                                <Label text="%tools.trim.start" styleClass="text-secondary"/>
                                 <TextField fx:id="txtTrimStart" promptText="00:00:00.000" prefWidth="160"/>
                             </VBox>
                             <Label text="-&gt;" styleClass="text-muted"/>
                             <VBox spacing="6">
-                                <Label text="Ponto Final (Fim):" styleClass="text-secondary"/>
+                                <Label text="%tools.trim.end" styleClass="text-secondary"/>
                                 <TextField fx:id="txtTrimEnd" promptText="00:00:10.000" prefWidth="160"/>
                             </VBox>
                             <VBox spacing="6">
-                                <Label text="Duração do Recorte:" styleClass="text-secondary"/>
+                                <Label text="%tools.trim.duration" styleClass="text-secondary"/>
                                 <Label fx:id="lblTrimDuration" text="00:00:10" styleClass="badge, badge-info"/>
                             </VBox>
                         </HBox>
 
                         <VBox spacing="10">
-                            <Label text="Modo de Corte:" styleClass="text-secondary"/>
+                            <Label text="%tools.trim.mode" styleClass="text-secondary"/>
                             <HBox spacing="20">
-                                <RadioButton fx:id="rbTrimFast" text="Corte Instantâneo (sem perda de qualidade)" selected="true">
+                                <RadioButton fx:id="rbTrimFast" text="%tools.trim.mode_fast" selected="true">
                                     <toggleGroup>
                                         <ToggleGroup fx:id="trimModeGroup"/>
                                     </toggleGroup>
                                 </RadioButton>
-                                <RadioButton fx:id="rbTrimAccurate" text="Corte Exato (no segundo exato)" toggleGroup="$trimModeGroup"/>
+                                <RadioButton fx:id="rbTrimAccurate" text="%tools.trim.mode_accurate" toggleGroup="$trimModeGroup"/>
                             </HBox>
                         </VBox>
 
                         <VBox fx:id="trimExplanationBox" styleClass="callout, callout-info" spacing="4">
-                            <Label fx:id="lblTrimExplainTitle" text="Corte Instantâneo (sem perda de qualidade):" styleClass="callout-title"/>
-                            <Label fx:id="lblTrimExplainDesc" text="Conclui em segundos sem reconverter o vídeo. O corte é ajustado ao quadro-chave mais próximo."
+                            <Label fx:id="lblTrimExplainTitle" text="%tools.trim.explain_title" styleClass="callout-title"/>
+                            <Label fx:id="lblTrimExplainDesc" text="%tools.trim.explain_desc"
                                    styleClass="text-secondary" wrapText="true"/>
                         </VBox>
 
@@ -169,21 +169,21 @@
                         <VBox spacing="10" styleClass="section-divider">
                             <HBox alignment="CENTER_LEFT" spacing="12">
                                 <VBox spacing="2" HBox.hgrow="ALWAYS">
-                                    <Label text="Prévia Visual dos Pontos" styleClass="section-title"/>
-                                    <Label fx:id="lblTrimPreviewStatus" text="Clique em Atualizar Prévia dos Pontos." styleClass="card-subtitle"/>
+                                    <Label text="%tools.trim.preview_title" styleClass="section-title"/>
+                                    <Label fx:id="lblTrimPreviewStatus" text="%tools.trim.preview_initial" styleClass="card-subtitle"/>
                                 </VBox>
-                                <Button fx:id="btnRefreshTrimPreview" text="Atualizar Prévia dos Pontos"
+                                <Button fx:id="btnRefreshTrimPreview" text="%tools.trim.preview_refresh"
                                         onAction="#handleRefreshTrimPreview" styleClass="button-outline, button-sm"/>
                             </HBox>
                             <HBox spacing="16" alignment="CENTER_LEFT">
                                 <VBox spacing="6" alignment="CENTER">
-                                    <Label text="Início do Corte" styleClass="field-label"/>
+                                    <Label text="%tools.trim.preview_start" styleClass="field-label"/>
                                     <StackPane styleClass="preview-frame" prefWidth="236" prefHeight="140">
                                         <ImageView fx:id="imgTrimStartPreview" fitWidth="220" fitHeight="124" preserveRatio="true"/>
                                     </StackPane>
                                 </VBox>
                                 <VBox spacing="6" alignment="CENTER">
-                                    <Label text="Fim do Corte" styleClass="field-label"/>
+                                    <Label text="%tools.trim.preview_end" styleClass="field-label"/>
                                     <StackPane styleClass="preview-frame" prefWidth="236" prefHeight="140">
                                         <ImageView fx:id="imgTrimEndPreview" fitWidth="220" fitHeight="124" preserveRatio="true"/>
                                     </StackPane>
@@ -192,81 +192,81 @@
                         </VBox>
 
                         <HBox spacing="12" alignment="CENTER_LEFT">
-                            <Button fx:id="btnGenerateProxy" text="Gerar Proxy Rápido (640p)" onAction="#handleGenerateProxy" styleClass="button-outline"/>
+                            <Button fx:id="btnGenerateProxy" text="%tools.trim.generate_proxy" onAction="#handleGenerateProxy" styleClass="button-outline"/>
                             <Region HBox.hgrow="ALWAYS"/>
-                            <Button fx:id="btnTrimQueue" text="Adicionar à Fila" onAction="#handleTrimAddToQueue" styleClass="button-outline"/>
-                            <Button fx:id="btnTrimExecute" text="Cortar Vídeo" onAction="#handleTrimExecute" styleClass="button-primary"/>
+                            <Button fx:id="btnTrimQueue" text="%common.add_to_queue" onAction="#handleTrimAddToQueue" styleClass="button-outline"/>
+                            <Button fx:id="btnTrimExecute" text="%tools.trim.execute" onAction="#handleTrimExecute" styleClass="button-primary"/>
                         </HBox>
                     </VBox>
                 </Tab>
 
                 <!-- TAB 3: GIFS E FRAMES -->
-                <Tab text="GIFs &amp; Imagens">
+                <Tab text="%tools.tab.gif">
                     <VBox spacing="20">
                         <padding><Insets top="14"/></padding>
 
                         <!-- GIF Section -->
                         <VBox spacing="12">
-                            <Label text="Criar GIF Animado" styleClass="card-title"/>
-                            <Label text="Crie GIFs leves e com cores nítidas a partir de qualquer trecho do vídeo." styleClass="text-secondary"/>
+                            <Label text="%tools.gif.title" styleClass="card-title"/>
+                            <Label text="%tools.gif.subtitle" styleClass="text-secondary"/>
 
                             <HBox spacing="16">
                                 <VBox spacing="6" HBox.hgrow="ALWAYS">
-                                    <Label text="Início do GIF:" styleClass="text-secondary"/>
+                                    <Label text="%tools.gif.start" styleClass="text-secondary"/>
                                     <TextField fx:id="txtGifStart" promptText="00:00:00"/>
                                 </VBox>
                                 <VBox spacing="6" HBox.hgrow="ALWAYS">
-                                    <Label text="Duração (segundos):" styleClass="text-secondary"/>
+                                    <Label text="%tools.gif.duration" styleClass="text-secondary"/>
                                     <ComboBox fx:id="cmbGifDuration" maxWidth="Infinity"/>
                                 </VBox>
                                 <VBox spacing="6" HBox.hgrow="ALWAYS">
-                                    <Label text="Taxa de Quadros (FPS):" styleClass="text-secondary"/>
+                                    <Label text="%tools.gif.fps" styleClass="text-secondary"/>
                                     <ComboBox fx:id="cmbGifFps" maxWidth="Infinity"/>
                                 </VBox>
                                 <VBox spacing="6" HBox.hgrow="ALWAYS">
-                                    <Label text="Largura (pixels):" styleClass="text-secondary"/>
+                                    <Label text="%tools.gif.width" styleClass="text-secondary"/>
                                     <ComboBox fx:id="cmbGifWidth" maxWidth="Infinity"/>
                                 </VBox>
                             </HBox>
 
-                            <CheckBox fx:id="chkGifPalette" text="Melhorar cores do GIF automaticamente" selected="true"/>
+                            <CheckBox fx:id="chkGifPalette" text="%tools.gif.palette" selected="true"/>
 
                             <HBox spacing="16" alignment="CENTER_LEFT">
                                 <StackPane styleClass="preview-frame" prefWidth="236" prefHeight="140">
                                     <ImageView fx:id="imgGifStartPreview" fitWidth="220" fitHeight="124" preserveRatio="true"/>
                                 </StackPane>
                                 <VBox spacing="6" HBox.hgrow="ALWAYS">
-                                    <Label text="Prévia do Frame Inicial do GIF" styleClass="field-label"/>
-                                    <Label fx:id="lblGifPreviewStatus" text="Clique em Atualizar Prévia." styleClass="card-subtitle" wrapText="true"/>
-                                    <Button fx:id="btnRefreshGifPreview" text="Atualizar Prévia" onAction="#handleRefreshGifPreview" styleClass="button-outline, button-sm"/>
+                                    <Label text="%tools.gif.preview_title" styleClass="field-label"/>
+                                    <Label fx:id="lblGifPreviewStatus" text="%tools.gif.preview_initial" styleClass="card-subtitle" wrapText="true"/>
+                                    <Button fx:id="btnRefreshGifPreview" text="%tools.gif.preview_refresh" onAction="#handleRefreshGifPreview" styleClass="button-outline, button-sm"/>
                                 </VBox>
                             </HBox>
 
                             <HBox spacing="12" alignment="CENTER_RIGHT">
-                                <Button fx:id="btnGifQueue" text="Adicionar GIF à Fila" onAction="#handleGifAddToQueue" styleClass="button-outline"/>
-                                <Button fx:id="btnGifExecute" text="Gerar GIF Animado" onAction="#handleGifExecute" styleClass="button-primary"/>
+                                <Button fx:id="btnGifQueue" text="%tools.gif.queue" onAction="#handleGifAddToQueue" styleClass="button-outline"/>
+                                <Button fx:id="btnGifExecute" text="%tools.gif.execute" onAction="#handleGifExecute" styleClass="button-primary"/>
                             </HBox>
                         </VBox>
 
                         <!-- Frame Still Section -->
                         <VBox spacing="12" styleClass="section-divider">
-                            <Label text="Capturar Imagem do Vídeo" styleClass="card-title"/>
-                            <Label text="Salve uma imagem em alta definição no instante exato escolhido." styleClass="text-secondary"/>
+                            <Label text="%tools.frame.title" styleClass="card-title"/>
+                            <Label text="%tools.frame.subtitle" styleClass="text-secondary"/>
 
                             <HBox spacing="16" alignment="CENTER_LEFT">
                                 <VBox spacing="6" prefWidth="200">
-                                    <Label text="Instante da Captura:" styleClass="text-secondary"/>
+                                    <Label text="%tools.frame.time" styleClass="text-secondary"/>
                                     <TextField fx:id="txtFrameTime" promptText="00:00:01.000"/>
                                 </VBox>
                                 <VBox spacing="6" prefWidth="160">
-                                    <Label text="Formato de Imagem:" styleClass="text-secondary"/>
+                                    <Label text="%tools.frame.format" styleClass="text-secondary"/>
                                     <ComboBox fx:id="cmbFrameFormat" maxWidth="Infinity"/>
                                 </VBox>
                                 <Region HBox.hgrow="ALWAYS"/>
                                 <VBox spacing="6" alignment="BOTTOM_RIGHT">
                                     <HBox spacing="12">
-                                        <Button fx:id="btnFrameQueue" text="Adicionar à Fila" onAction="#handleFrameAddToQueue" styleClass="button-outline"/>
-                                        <Button fx:id="btnFrameExecute" text="Capturar Frame" onAction="#handleFrameExecute" styleClass="button-primary"/>
+                                        <Button fx:id="btnFrameQueue" text="%common.add_to_queue" onAction="#handleFrameAddToQueue" styleClass="button-outline"/>
+                                        <Button fx:id="btnFrameExecute" text="%tools.frame.execute" onAction="#handleFrameExecute" styleClass="button-primary"/>
                                     </HBox>
                                 </VBox>
                             </HBox>
@@ -274,41 +274,41 @@
 
                         <!-- Periodic Frames Extraction Section (PeriodicFramesOperation) -->
                         <VBox spacing="12" styleClass="section-divider">
-                            <Label text="Extração Periódica de Frames" styleClass="card-title"/>
-                            <Label text="Extraia uma sequência de imagens em intervalos regulares ou por taxa de quadros (FPS) em uma pasta dedicada." styleClass="text-secondary"/>
+                            <Label text="%tools.periodic.title" styleClass="card-title"/>
+                            <Label text="%tools.periodic.subtitle" styleClass="text-secondary"/>
 
                             <HBox spacing="16">
                                 <VBox spacing="6" HBox.hgrow="ALWAYS">
-                                    <Label text="Modo de Extração:" styleClass="text-secondary"/>
+                                    <Label text="%tools.periodic.mode" styleClass="text-secondary"/>
                                     <ComboBox fx:id="cmbPeriodicMode" maxWidth="Infinity"/>
                                 </VBox>
                                 <VBox spacing="6" prefWidth="150">
-                                    <Label fx:id="lblPeriodicValue" text="Intervalo (segundos):" styleClass="text-secondary"/>
+                                    <Label fx:id="lblPeriodicValue" text="%tools.periodic.interval" styleClass="text-secondary"/>
                                     <TextField fx:id="txtPeriodicValue" promptText="2.0"/>
                                 </VBox>
                                 <VBox spacing="6" prefWidth="140">
-                                    <Label text="Limite de Frames:" styleClass="text-secondary"/>
+                                    <Label text="%tools.periodic.max_frames" styleClass="text-secondary"/>
                                     <TextField fx:id="txtPeriodicMaxFrames" promptText="100"/>
                                 </VBox>
                                 <VBox spacing="6" prefWidth="140">
-                                    <Label text="Formato:" styleClass="text-secondary"/>
+                                    <Label text="%tools.periodic.format" styleClass="text-secondary"/>
                                     <ComboBox fx:id="cmbPeriodicFormat" maxWidth="Infinity"/>
                                 </VBox>
                             </HBox>
 
                             <VBox spacing="6">
-                                <Label text="Pasta de Saída da Sequência:" styleClass="text-secondary"/>
+                                <Label text="%tools.periodic.output_dir" styleClass="text-secondary"/>
                                 <HBox spacing="10" alignment="CENTER_LEFT">
-                                    <TextField fx:id="txtPeriodicOutputDir" promptText="Diretório onde os frames serão salvos" HBox.hgrow="ALWAYS"/>
-                                    <Button fx:id="btnBrowsePeriodicDir" text="Escolher Pasta..." onAction="#handleBrowsePeriodicDir" styleClass="button-outline"/>
+                                    <TextField fx:id="txtPeriodicOutputDir" promptText="%tools.periodic.output_dir_prompt" HBox.hgrow="ALWAYS"/>
+                                    <Button fx:id="btnBrowsePeriodicDir" text="%common.choose_folder" onAction="#handleBrowsePeriodicDir" styleClass="button-outline"/>
                                 </HBox>
                             </VBox>
 
                             <HBox spacing="12" alignment="CENTER_LEFT">
-                                <Label fx:id="lblPeriodicEstimate" text="Estimativa: -" styleClass="badge, badge-neutral"/>
+                                <Label fx:id="lblPeriodicEstimate" text="%tools.periodic.estimate" styleClass="badge, badge-neutral"/>
                                 <Region HBox.hgrow="ALWAYS"/>
-                                <Button fx:id="btnPeriodicQueue" text="Adicionar à Fila" onAction="#handlePeriodicAddToQueue" styleClass="button-outline"/>
-                                <Button fx:id="btnPeriodicExecute" text="Extrair Sequência" onAction="#handlePeriodicExecute" styleClass="button-primary"/>
+                                <Button fx:id="btnPeriodicQueue" text="%common.add_to_queue" onAction="#handlePeriodicAddToQueue" styleClass="button-outline"/>
+                                <Button fx:id="btnPeriodicExecute" text="%tools.periodic.execute" onAction="#handlePeriodicExecute" styleClass="button-primary"/>
                             </HBox>
                         </VBox>
 
@@ -316,30 +316,30 @@
                 </Tab>
 
                 <!-- TAB 4: CONVERTER IMAGENS (ImageConversionOperation) -->
-                <Tab text="Converter Imagens">
+                <Tab text="%tools.tab.images">
                     <VBox spacing="16">
                         <padding><Insets top="14"/></padding>
-                        <Label text="Conversão e Redimensionamento de Imagens" styleClass="card-title"/>
-                        <Label text="Converta uma ou várias imagens entre PNG, JPEG, WebP, BMP e TIFF com controle de qualidade e dimensões." styleClass="text-secondary"/>
+                        <Label text="%tools.images.title" styleClass="card-title"/>
+                        <Label text="%tools.images.subtitle" styleClass="text-secondary"/>
 
                         <VBox fx:id="imageDropBox" spacing="10">
                             <HBox spacing="10" alignment="CENTER_LEFT">
-                                <Button fx:id="btnSelectImages" text="Selecionar Imagens..." onAction="#handleSelectImages" styleClass="button-outline"/>
-                                <Button fx:id="btnClearImages" text="Limpar Lista" onAction="#handleClearImages" styleClass="button-outline"/>
+                                <Button fx:id="btnSelectImages" text="%tools.images.select" onAction="#handleSelectImages" styleClass="button-outline"/>
+                                <Button fx:id="btnClearImages" text="%tools.images.clear" onAction="#handleClearImages" styleClass="button-outline"/>
                                 <Region HBox.hgrow="ALWAYS"/>
-                                <Label fx:id="lblImagesCount" text="0 imagem(ns)" styleClass="badge, badge-neutral"/>
+                                <Label fx:id="lblImagesCount" text="%tools.images.count_zero" styleClass="badge, badge-neutral"/>
                             </HBox>
                             <ListView fx:id="lvImages" prefHeight="110"/>
                         </VBox>
 
                         <HBox spacing="16" alignment="CENTER_LEFT">
                             <VBox spacing="6" HBox.hgrow="ALWAYS">
-                                <Label text="Formato de Destino:" styleClass="text-secondary"/>
+                                <Label text="%tools.images.target_format" styleClass="text-secondary"/>
                                 <ComboBox fx:id="cmbImageFormat" maxWidth="Infinity"/>
                             </VBox>
                             <VBox spacing="6" HBox.hgrow="ALWAYS">
                                 <HBox alignment="CENTER_LEFT" spacing="8">
-                                    <Label text="Qualidade (JPEG/WebP):" styleClass="text-secondary"/>
+                                    <Label text="%tools.images.quality" styleClass="text-secondary"/>
                                     <Label fx:id="lblImageQualityValue" text="90%" styleClass="badge, badge-info"/>
                                 </HBox>
                                 <Slider fx:id="sliderImageQuality" min="1" max="100" value="90" blockIncrement="5"/>
@@ -348,30 +348,30 @@
 
                         <HBox spacing="16" alignment="CENTER_LEFT">
                             <VBox spacing="6" prefWidth="150">
-                                <Label text="Largura (px, opcional):" styleClass="text-secondary"/>
-                                <TextField fx:id="txtImageWidth" promptText="Original"/>
+                                <Label text="%tools.images.width" styleClass="text-secondary"/>
+                                <TextField fx:id="txtImageWidth" promptText="%tools.images.original_prompt"/>
                             </VBox>
                             <VBox spacing="6" prefWidth="150">
-                                <Label text="Altura (px, opcional):" styleClass="text-secondary"/>
-                                <TextField fx:id="txtImageHeight" promptText="Original"/>
+                                <Label text="%tools.images.height" styleClass="text-secondary"/>
+                                <TextField fx:id="txtImageHeight" promptText="%tools.images.original_prompt"/>
                             </VBox>
                             <VBox spacing="6" alignment="BOTTOM_LEFT" HBox.hgrow="ALWAYS">
-                                <CheckBox fx:id="chkImageKeepAspect" text="Manter proporção original" selected="true"/>
-                                <CheckBox fx:id="chkImageTransparency" text="Preservar transparência (canal alpha)" selected="true"/>
+                                <CheckBox fx:id="chkImageKeepAspect" text="%tools.images.keep_aspect" selected="true"/>
+                                <CheckBox fx:id="chkImageTransparency" text="%tools.images.transparency" selected="true"/>
                             </VBox>
                         </HBox>
 
                         <VBox spacing="6">
-                            <Label text="Pasta de Saída das Imagens:" styleClass="text-secondary"/>
+                            <Label text="%tools.images.output_dir" styleClass="text-secondary"/>
                             <HBox spacing="10" alignment="CENTER_LEFT">
-                                <TextField fx:id="txtImageOutputDir" promptText="Diretório onde as imagens convertidas serão salvas" HBox.hgrow="ALWAYS"/>
-                                <Button fx:id="btnBrowseImageOutputDir" text="Escolher Pasta..." onAction="#handleBrowseImageOutputDir" styleClass="button-outline"/>
+                                <TextField fx:id="txtImageOutputDir" promptText="%tools.images.output_dir_prompt" HBox.hgrow="ALWAYS"/>
+                                <Button fx:id="btnBrowseImageOutputDir" text="%common.choose_folder" onAction="#handleBrowseImageOutputDir" styleClass="button-outline"/>
                             </HBox>
                         </VBox>
 
                         <HBox spacing="12" alignment="CENTER_RIGHT">
-                            <Button fx:id="btnImageQueue" text="Adicionar à Fila" onAction="#handleImageAddToQueue" styleClass="button-outline"/>
-                            <Button fx:id="btnImageExecute" text="Converter Imagem(ns)" onAction="#handleImageExecute" styleClass="button-primary"/>
+                            <Button fx:id="btnImageQueue" text="%common.add_to_queue" onAction="#handleImageAddToQueue" styleClass="button-outline"/>
+                            <Button fx:id="btnImageExecute" text="%tools.images.execute" onAction="#handleImageExecute" styleClass="button-primary"/>
                         </HBox>
                     </VBox>
                 </Tab>
@@ -380,15 +380,15 @@
 
             <!-- Standardized Output Destination Card -->
             <VBox styleClass="card" spacing="8">
-                <Label text="Arquivo de Saída (Áudio, Corte, GIF e Frame Único)" styleClass="field-label"/>
+                <Label text="%tools.output.label" styleClass="field-label"/>
                 <HBox spacing="10" alignment="CENTER_LEFT">
-                    <TextField fx:id="txtOutputPath" promptText="Preenchido automaticamente ao selecionar uma mídia (editável)" HBox.hgrow="ALWAYS"/>
-                    <Button fx:id="btnBrowseOutput" text="Alterar..." onAction="#handleBrowseOutput" styleClass="button-outline"/>
+                    <TextField fx:id="txtOutputPath" promptText="%tools.output.prompt" HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="btnBrowseOutput" text="%common.change" onAction="#handleBrowseOutput" styleClass="button-outline"/>
                 </HBox>
             </VBox>
 
             <!-- Command Preview (Collapsible) -->
-            <TitledPane text="Comando FFmpeg Equivalente" expanded="false" styleClass="titled-pane">
+            <TitledPane text="%common.ffmpeg_command_equivalent" expanded="false" styleClass="titled-pane">
                 <VBox spacing="8">
                     <TextField fx:id="txtCommandPreview" editable="false" styleClass="mono-field"/>
                 </VBox>
@@ -397,15 +397,15 @@
             <!-- Execution Status & Progress Card -->
             <VBox fx:id="progressCard" styleClass="card" spacing="12" visible="false" managed="false">
                 <HBox alignment="CENTER_LEFT" spacing="10">
-                    <Label text="Progresso da Operação" styleClass="card-title"/>
+                    <Label text="%tools.progress.title" styleClass="card-title"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Button fx:id="btnCancel" text="Cancelar" onAction="#handleCancel" styleClass="button-danger"/>
+                    <Button fx:id="btnCancel" text="%common.cancel" onAction="#handleCancel" styleClass="button-danger"/>
                 </HBox>
                 <ProgressBar fx:id="progressBar" maxWidth="Infinity" progress="0.0"/>
                 <HBox alignment="CENTER_LEFT" spacing="12">
-                    <Label fx:id="lblStatus" text="Pronto." styleClass="text-secondary"/>
+                    <Label fx:id="lblStatus" text="%common.ready" styleClass="text-secondary"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Button fx:id="btnOpenOutput" text="Abrir Arquivo Criado..." onAction="#handleOpenOutput" styleClass="button-outline" visible="false" managed="false"/>
+                    <Button fx:id="btnOpenOutput" text="%tools.progress.open_output" onAction="#handleOpenOutput" styleClass="button-outline" visible="false" managed="false"/>
                 </HBox>
             </VBox>
 

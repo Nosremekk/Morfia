@@ -21,15 +21,15 @@
         <!-- Header -->
         <HBox alignment="CENTER_LEFT" styleClass="view-header">
             <VBox spacing="4">
-                <Label text="Início" styleClass="view-title"/>
-                <Label text="O que você deseja fazer com seus vídeos e áudios hoje?" styleClass="view-subtitle"/>
+                <Label text="%dashboard.title" styleClass="view-title"/>
+                <Label text="%dashboard.subtitle" styleClass="view-subtitle"/>
             </VBox>
             <Region HBox.hgrow="ALWAYS"/>
             <HBox spacing="10" alignment="CENTER_RIGHT">
                 <ProgressIndicator fx:id="loadingSpinner" prefWidth="20" prefHeight="20"/>
-                <Label fx:id="lblReadyBadge" text="Motor pronto" styleClass="badge, badge-success" visible="false" managed="false"/>
-                <Button fx:id="btnRefresh" text="Atualizar" onAction="#refresh" styleClass="button-outline"/>
-                <Button fx:id="btnOpenSettings" text="Configurações" onAction="#onOpenSettings" styleClass="button"/>
+                <Label fx:id="lblReadyBadge" text="%dashboard.ready_badge" styleClass="badge, badge-success" visible="false" managed="false"/>
+                <Button fx:id="btnRefresh" text="%common.refresh" onAction="#refresh" styleClass="button-outline"/>
+                <Button fx:id="btnOpenSettings" text="%nav.settings" onAction="#onOpenSettings" styleClass="button"/>
             </HBox>
         </HBox>
 
@@ -40,11 +40,11 @@
             <VBox fx:id="bannerContainer" styleClass="banner, banner-warning" spacing="6">
                 <HBox alignment="CENTER_LEFT" spacing="14">
                     <VBox spacing="2" HBox.hgrow="ALWAYS">
-                        <Label fx:id="lblBannerTitle" text="Verificando FFmpeg..." styleClass="card-title"/>
-                        <Label fx:id="lblBannerSubtitle" text="Aguarde enquanto verificamos o motor local..." styleClass="card-subtitle" wrapText="true"/>
+                        <Label fx:id="lblBannerTitle" text="%dashboard.banner.checking_title" styleClass="card-title"/>
+                        <Label fx:id="lblBannerSubtitle" text="%dashboard.banner.checking_subtitle" styleClass="card-subtitle" wrapText="true"/>
                     </VBox>
                     <Button fx:id="btnOpenSetupWizard"
-                            text="Abrir Assistente FFmpeg"
+                            text="%dashboard.banner.open_wizard"
                             styleClass="button-primary"
                             onAction="#onOpenSetupWizard"/>
                 </HBox>
@@ -53,36 +53,36 @@
             <!-- Primary Media Drop Zone -->
             <VBox fx:id="dropZone" styleClass="dropzone" spacing="12">
                 <VBox alignment="CENTER" spacing="4">
-                    <Label text="Arraste um ou mais vídeos/áudios aqui para começar" styleClass="dropzone-title"/>
-                    <Label text="Compatível com MP4, MKV, MOV, WebM, MP3, WAV, FLAC, GIF e todos os formatos suportados" styleClass="dropzone-subtitle" wrapText="true"/>
+                    <Label text="%dashboard.dropzone.title" styleClass="dropzone-title"/>
+                    <Label text="%dashboard.dropzone.subtitle" styleClass="dropzone-subtitle" wrapText="true"/>
                 </VBox>
                 <HBox alignment="CENTER">
-                    <Button fx:id="btnBrowseFiles" text="Selecionar Arquivo(s)..." styleClass="button-primary" onAction="#onBrowseFiles"/>
+                    <Button fx:id="btnBrowseFiles" text="%dashboard.dropzone.browse" styleClass="button-primary" onAction="#onBrowseFiles"/>
                 </HBox>
             </VBox>
 
             <!-- Smart Dropzone Quick Choice Bar -->
             <VBox fx:id="quickDropBox" styleClass="quick-drop-bar" spacing="10" visible="false" managed="false">
                 <HBox alignment="CENTER_LEFT" spacing="10">
-                    <Label fx:id="lblQuickDropPrompt" text="O que deseja fazer com este arquivo?" styleClass="callout-title" wrapText="true" HBox.hgrow="ALWAYS"/>
-                    <Button fx:id="btnDismissQuickDrop" text="Limpar" styleClass="button-outline, button-sm" onAction="#onDismissQuickDrop"/>
+                    <Label fx:id="lblQuickDropPrompt" text="%dashboard.quick_drop.prompt" styleClass="callout-title" wrapText="true" HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="btnDismissQuickDrop" text="%common.clear" styleClass="button-outline, button-sm" onAction="#onDismissQuickDrop"/>
                 </HBox>
                 <FlowPane fx:id="singleFileActionsBox" hgap="8" vgap="8" visible="false" managed="false">
-                    <Button text="Converter" styleClass="button-primary, button-sm" onAction="#onDropConverter"/>
-                    <Button text="Reduzir Tamanho" styleClass="button-outline, button-sm" onAction="#onDropCompression"/>
-                    <Button text="Cortar / GIF" styleClass="button-outline, button-sm" onAction="#onDropTools"/>
-                    <Button text="Extrair Áudio" styleClass="button-outline, button-sm" onAction="#onDropExtractAudio"/>
-                    <Button text="Filtros" styleClass="button-outline, button-sm" onAction="#onDropFilters"/>
+                    <Button text="%nav.converter" styleClass="button-primary, button-sm" onAction="#onDropConverter"/>
+                    <Button text="%nav.compression" styleClass="button-outline, button-sm" onAction="#onDropCompression"/>
+                    <Button text="%dashboard.quick_drop.trim_gif" styleClass="button-outline, button-sm" onAction="#onDropTools"/>
+                    <Button text="%dashboard.quick_drop.extract_audio" styleClass="button-outline, button-sm" onAction="#onDropExtractAudio"/>
+                    <Button text="%dashboard.quick_drop.filters" styleClass="button-outline, button-sm" onAction="#onDropFilters"/>
                 </FlowPane>
                 <HBox fx:id="multiFileActionsBox" spacing="10" alignment="CENTER_LEFT" visible="false" managed="false">
-                    <Button text="Juntar Vídeos" styleClass="button-primary, button-sm" onAction="#onDropConcat"/>
-                    <Button text="Adicionar à Fila (Lote)" styleClass="button-outline, button-sm" onAction="#onDropBatchQueue"/>
+                    <Button text="%nav.concat" styleClass="button-primary, button-sm" onAction="#onDropConcat"/>
+                    <Button text="%dashboard.quick_drop.batch_queue" styleClass="button-outline, button-sm" onAction="#onDropBatchQueue"/>
                 </HBox>
             </VBox>
 
             <!-- Quick Actions Grid (2 columns x 3 rows) -->
             <VBox spacing="12">
-                <Label text="Ações Rápidas" styleClass="section-title"/>
+                <Label text="%dashboard.quick_actions.title" styleClass="section-title"/>
 
                 <GridPane fx:id="quickActionsGrid" hgap="14" vgap="14">
                     <columnConstraints>
@@ -98,13 +98,13 @@
                           GridPane.columnIndex="0"
                           GridPane.rowIndex="0">
                         <HBox fx:id="hdrQuickConverter" alignment="CENTER_LEFT" spacing="10">
-                            <Label text="Converter Vídeo ou Áudio" styleClass="card-title"/>
+                            <Label text="%dashboard.card.converter.title" styleClass="card-title"/>
                         </HBox>
-                        <Label text="Mude o formato para MP4, MKV, WebM, MP3 ou WAV em poucos cliques."
+                        <Label text="%dashboard.card.converter.desc"
                                styleClass="text-secondary"
                                wrapText="true"/>
                         <HBox alignment="CENTER_LEFT">
-                            <Button text="Abrir Conversor" styleClass="button-outline, button-sm" onAction="#onQuickConverter"/>
+                            <Button text="%dashboard.card.converter.btn" styleClass="button-outline, button-sm" onAction="#onQuickConverter"/>
                         </HBox>
                     </VBox>
 
@@ -116,13 +116,13 @@
                           GridPane.columnIndex="1"
                           GridPane.rowIndex="0">
                         <HBox fx:id="hdrQuickCompression" alignment="CENTER_LEFT" spacing="10">
-                            <Label text="Reduzir Tamanho" styleClass="card-title"/>
+                            <Label text="%dashboard.card.compression.title" styleClass="card-title"/>
                         </HBox>
-                        <Label text="Diminua o peso do vídeo para enviar no WhatsApp, Discord ou poupar espaço."
+                        <Label text="%dashboard.card.compression.desc"
                                styleClass="text-secondary"
                                wrapText="true"/>
                         <HBox alignment="CENTER_LEFT">
-                            <Button text="Comprimir Vídeo" styleClass="button-outline, button-sm" onAction="#onQuickCompression"/>
+                            <Button text="%dashboard.card.compression.btn" styleClass="button-outline, button-sm" onAction="#onQuickCompression"/>
                         </HBox>
                     </VBox>
 
@@ -134,13 +134,13 @@
                           GridPane.columnIndex="0"
                           GridPane.rowIndex="1">
                         <HBox fx:id="hdrQuickTools" alignment="CENTER_LEFT" spacing="10">
-                            <Label text="Cortar, Extrair Áudio ou GIF" styleClass="card-title"/>
+                            <Label text="%dashboard.card.tools.title" styleClass="card-title"/>
                         </HBox>
-                        <Label text="Recorte trechos exatos, extraia o áudio em MP3 ou crie GIFs animados."
+                        <Label text="%dashboard.card.tools.desc"
                                styleClass="text-secondary"
                                wrapText="true"/>
                         <HBox alignment="CENTER_LEFT">
-                            <Button text="Abrir Ferramentas" styleClass="button-outline, button-sm" onAction="#onQuickTools"/>
+                            <Button text="%dashboard.card.tools.btn" styleClass="button-outline, button-sm" onAction="#onQuickTools"/>
                         </HBox>
                     </VBox>
 
@@ -152,13 +152,13 @@
                           GridPane.columnIndex="1"
                           GridPane.rowIndex="1">
                         <HBox fx:id="hdrQuickConcat" alignment="CENTER_LEFT" spacing="10">
-                            <Label text="Juntar Vídeos" styleClass="card-title"/>
+                            <Label text="%dashboard.card.concat.title" styleClass="card-title"/>
                         </HBox>
-                        <Label text="Combine vários clipes em sequência em um único arquivo contínuo."
+                        <Label text="%dashboard.card.concat.desc"
                                styleClass="text-secondary"
                                wrapText="true"/>
                         <HBox alignment="CENTER_LEFT">
-                            <Button text="Juntar Arquivos" styleClass="button-outline, button-sm" onAction="#onQuickConcat"/>
+                            <Button text="%dashboard.card.concat.btn" styleClass="button-outline, button-sm" onAction="#onQuickConcat"/>
                         </HBox>
                     </VBox>
 
@@ -170,13 +170,13 @@
                           GridPane.columnIndex="0"
                           GridPane.rowIndex="2">
                         <HBox fx:id="hdrQuickFilters" alignment="CENTER_LEFT" spacing="10">
-                            <Label text="Filtros &amp; Ajustes Visuais" styleClass="card-title"/>
+                            <Label text="%dashboard.card.filters.title" styleClass="card-title"/>
                         </HBox>
-                        <Label text="Gire, recorte a tela, ajuste cores, nitidez ou a velocidade do vídeo."
+                        <Label text="%dashboard.card.filters.desc"
                                styleClass="text-secondary"
                                wrapText="true"/>
                         <HBox alignment="CENTER_LEFT">
-                            <Button text="Abrir Filtros" styleClass="button-outline, button-sm" onAction="#onQuickFilters"/>
+                            <Button text="%dashboard.card.filters.btn" styleClass="button-outline, button-sm" onAction="#onQuickFilters"/>
                         </HBox>
                     </VBox>
 
@@ -188,14 +188,14 @@
                           GridPane.columnIndex="1"
                           GridPane.rowIndex="2">
                         <HBox fx:id="hdrQuickSubtitles" alignment="CENTER_LEFT" spacing="10">
-                            <Label text="Legendas, Faixas &amp; Informações" styleClass="card-title"/>
+                            <Label text="%dashboard.card.subtitles.title" styleClass="card-title"/>
                         </HBox>
-                        <Label text="Adicione ou fixe legendas e gerencie faixas de áudio e metadados."
+                        <Label text="%dashboard.card.subtitles.desc"
                                styleClass="text-secondary"
                                wrapText="true"/>
                         <HBox alignment="CENTER_LEFT" spacing="8">
-                            <Button text="Legendas" styleClass="button-outline, button-sm" onAction="#onQuickSubtitles"/>
-                            <Button text="Faixas &amp; Info" styleClass="button-outline, button-sm" onAction="#onQuickStreams"/>
+                            <Button text="%nav.subtitles" styleClass="button-outline, button-sm" onAction="#onQuickSubtitles"/>
+                            <Button text="%dashboard.card.subtitles.btn_streams" styleClass="button-outline, button-sm" onAction="#onQuickStreams"/>
                         </HBox>
                     </VBox>
                 </GridPane>

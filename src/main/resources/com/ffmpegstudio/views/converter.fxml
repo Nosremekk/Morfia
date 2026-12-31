@@ -31,8 +31,8 @@
                 <!-- Header -->
                 <HBox alignment="CENTER_LEFT" styleClass="view-header">
                     <VBox spacing="4">
-                        <Label text="Converter Vídeo ou Áudio" styleClass="view-title"/>
-                        <Label text="Transforme vídeos e áudios para o formato desejado com controle simples de qualidade e progresso em tempo real." styleClass="view-subtitle"/>
+                        <Label text="%converter.title" styleClass="view-title"/>
+                        <Label text="%converter.subtitle" styleClass="view-subtitle"/>
                     </VBox>
                 </HBox>
 
@@ -43,12 +43,12 @@
                     <VBox styleClass="card" spacing="14">
                         <HBox alignment="CENTER_LEFT" spacing="10">
                             <VBox spacing="2">
-                                <Label text="Arquivo de Origem" styleClass="card-title"/>
-                                <Label text="Selecione ou arraste o arquivo de vídeo ou áudio que deseja converter" styleClass="card-subtitle"/>
+                                <Label text="%converter.source.title" styleClass="card-title"/>
+                                <Label text="%converter.source.subtitle" styleClass="card-subtitle"/>
                             </VBox>
                             <Region HBox.hgrow="ALWAYS"/>
                             <ProgressIndicator fx:id="inspectProgress" prefWidth="20" prefHeight="20"/>
-                            <Button fx:id="btnSelectInput" text="Selecionar Arquivo..." onAction="#onSelectInput" styleClass="button-outline"/>
+                            <Button fx:id="btnSelectInput" text="%common.select_file" onAction="#onSelectInput" styleClass="button-outline"/>
                         </HBox>
 
                         <!-- Drop & Info Zone -->
@@ -65,11 +65,11 @@
                                            visible="false"
                                            managed="false"/>
                                 <VBox spacing="4" HBox.hgrow="ALWAYS">
-                                    <Label fx:id="lblMediaTitle" text="Nenhum arquivo selecionado" styleClass="card-title"/>
-                                    <Label fx:id="lblMediaDetails" text="Arraste e solte qualquer arquivo de vídeo ou áudio aqui para analisar." styleClass="text-secondary"/>
+                                    <Label fx:id="lblMediaTitle" text="%common.none_selected" styleClass="card-title"/>
+                                    <Label fx:id="lblMediaDetails" text="%converter.source.drop_hint" styleClass="text-secondary"/>
                                     <HBox spacing="16">
-                                        <Label fx:id="lblVideoDetails" text="Vídeo: Nenhum" styleClass="badge, badge-neutral"/>
-                                        <Label fx:id="lblAudioDetails" text="Áudio: Nenhum" styleClass="badge, badge-neutral"/>
+                                        <Label fx:id="lblVideoDetails" text="%converter.source.video_none" styleClass="badge, badge-neutral"/>
+                                        <Label fx:id="lblAudioDetails" text="%converter.source.audio_none" styleClass="badge, badge-neutral"/>
                                     </HBox>
                                 </VBox>
                             </HBox>
@@ -80,13 +80,13 @@
                     <VBox styleClass="card" spacing="16">
                         <HBox alignment="CENTER_LEFT" spacing="12">
                             <VBox spacing="2" HBox.hgrow="ALWAYS">
-                                <Label text="Configurações de Conversão" styleClass="card-title"/>
-                                <Label text="Escolha o formato de saída, resolução e qualidade do vídeo" styleClass="card-subtitle"/>
+                                <Label text="%converter.settings.title" styleClass="card-title"/>
+                                <Label text="%converter.settings.subtitle" styleClass="card-subtitle"/>
                             </VBox>
                             <HBox alignment="CENTER_RIGHT" spacing="8">
-                                <Label text="Preset rápido:" styleClass="field-label"/>
-                                <ComboBox fx:id="comboPresets" promptText="Carregar Preset..." prefWidth="220"/>
-                                <Button fx:id="btnSavePreset" text="Salvar Preset..." onAction="#onSavePreset" styleClass="button-outline"/>
+                                <Label text="%converter.preset.label" styleClass="field-label"/>
+                                <ComboBox fx:id="comboPresets" promptText="%converter.preset.prompt" prefWidth="220"/>
+                                <Button fx:id="btnSavePreset" text="%converter.preset.save" onAction="#onSavePreset" styleClass="button-outline"/>
                             </HBox>
                         </HBox>
 
@@ -99,21 +99,21 @@
 
                             <!-- Row 0: Formato de Saída & Resolução -->
                             <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="0">
-                                <Label text="Formato de Saída" styleClass="field-label"/>
+                                <Label text="%converter.output_format" styleClass="field-label"/>
                                 <ComboBox fx:id="comboContainer" maxWidth="Infinity"/>
                             </VBox>
                             <VBox spacing="6" GridPane.columnIndex="1" GridPane.rowIndex="0">
-                                <Label text="Resolução" styleClass="field-label"/>
+                                <Label text="%converter.resolution" styleClass="field-label"/>
                                 <ComboBox fx:id="comboResolution" maxWidth="Infinity"/>
                             </VBox>
 
                             <!-- Row 1: Qualidade do Vídeo (CRF) -->
                             <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="1" GridPane.columnSpan="2">
                                 <HBox alignment="CENTER_LEFT" spacing="10">
-                                    <Label text="Qualidade do Vídeo" styleClass="field-label"/>
+                                    <Label text="%converter.video_quality" styleClass="field-label"/>
                                     <Label fx:id="lblCrfValue" text="23" styleClass="badge"/>
                                     <Region HBox.hgrow="ALWAYS"/>
-                                    <Label fx:id="lblCrfLegend" text="Melhor qualidade ← (23) → Menor arquivo" styleClass="text-secondary"/>
+                                    <Label fx:id="lblCrfLegend" text="%converter.crf_legend" styleClass="text-secondary"/>
                                 </HBox>
                                 <Slider fx:id="sliderCrf" min="0" max="51" value="23" majorTickUnit="10" showTickMarks="false"/>
                             </VBox>
@@ -121,7 +121,7 @@
                     </VBox>
 
                     <!-- 3. Opções Avançadas e Logs (Recolhido por padrão) -->
-                    <TitledPane text="Opções Avançadas e Logs" expanded="false" styleClass="titled-pane">
+                    <TitledPane text="%converter.advanced.title" expanded="false" styleClass="titled-pane">
                         <VBox spacing="16">
                             <GridPane hgap="16" vgap="14">
                                 <columnConstraints>
@@ -131,22 +131,22 @@
                                 </columnConstraints>
 
                                 <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="0">
-                                    <Label text="Codec de Vídeo" styleClass="field-label"/>
+                                    <Label text="%converter.video_codec" styleClass="field-label"/>
                                     <ComboBox fx:id="comboVideoCodec" maxWidth="Infinity"/>
                                 </VBox>
                                 <VBox spacing="6" GridPane.columnIndex="1" GridPane.rowIndex="0">
-                                    <Label text="Codec de Áudio" styleClass="field-label"/>
+                                    <Label text="%converter.audio_codec" styleClass="field-label"/>
                                     <ComboBox fx:id="comboAudioCodec" maxWidth="Infinity"/>
                                 </VBox>
                                 <VBox spacing="6" GridPane.columnIndex="2" GridPane.rowIndex="0">
-                                    <Label text="Velocidade de Codificação" styleClass="field-label"/>
+                                    <Label text="%converter.encoding_speed" styleClass="field-label"/>
                                     <ComboBox fx:id="comboPreset" maxWidth="Infinity"/>
                                 </VBox>
                             </GridPane>
 
                             <!-- Prévia do Comando FFmpeg -->
                             <VBox spacing="6">
-                                <Label text="Prévia do Comando FFmpeg" styleClass="field-label"/>
+                                <Label text="%converter.command_preview" styleClass="field-label"/>
                                 <TextArea fx:id="txtPreviewCommand"
                                           editable="false"
                                           wrapText="true"
@@ -156,7 +156,7 @@
 
                             <!-- Console de Logs -->
                             <VBox fx:id="logsContainer" spacing="6">
-                                <Label text="Console de Logs do FFmpeg" styleClass="field-label"/>
+                                <Label text="%converter.logs_console" styleClass="field-label"/>
                                 <ListView fx:id="listLogs" prefHeight="140" styleClass="mono-field"/>
                             </VBox>
                         </VBox>
@@ -172,9 +172,9 @@
         <VBox fx:id="progressSection" styleClass="sticky-footer" spacing="10">
             <!-- Arquivo de Destino -->
             <HBox spacing="10" alignment="CENTER_LEFT">
-                <Label text="Arquivo de Destino:" styleClass="field-label"/>
-                <TextField fx:id="txtOutputPath" promptText="Caminho do arquivo convertido..." HBox.hgrow="ALWAYS"/>
-                <Button fx:id="btnBrowseOutput" text="Alterar..." onAction="#onBrowseOutput" styleClass="button-outline"/>
+                <Label text="%common.output_file_colon" styleClass="field-label"/>
+                <TextField fx:id="txtOutputPath" promptText="%converter.output_prompt" HBox.hgrow="ALWAYS"/>
+                <Button fx:id="btnBrowseOutput" text="%common.change" onAction="#onBrowseOutput" styleClass="button-outline"/>
             </HBox>
 
             <!-- Resumo legível de 1 linha -->
@@ -184,37 +184,37 @@
             <VBox spacing="6">
                 <ProgressBar fx:id="progressBar" progress="0.0" maxWidth="Infinity" prefHeight="8"/>
                 <HBox spacing="16" alignment="CENTER_LEFT">
-                    <Label text="PROGRESSO:" styleClass="metric-label"/>
+                    <Label text="%common.progress_upper" styleClass="metric-label"/>
                     <Label fx:id="lblProgressPercent" text="0.0%" styleClass="badge"/>
 
                     <Label text="FPS:" styleClass="metric-label"/>
                     <Label fx:id="lblFps" text="-" styleClass="text-primary"/>
 
-                    <Label text="VELOCIDADE:" styleClass="metric-label"/>
+                    <Label text="%common.speed_upper" styleClass="metric-label"/>
                     <Label fx:id="lblSpeed" text="-" styleClass="text-primary"/>
 
-                    <Label text="RESTANTE:" styleClass="metric-label"/>
+                    <Label text="%common.remaining_upper" styleClass="metric-label"/>
                     <Label fx:id="lblEta" text="-" styleClass="text-primary"/>
                 </HBox>
             </VBox>
 
             <!-- Bloco de Conclusão -->
             <HBox fx:id="resultBox" spacing="12" alignment="CENTER_LEFT" styleClass="callout, callout-info" visible="false" managed="false">
-                <Label text="Concluído" styleClass="badge, badge-success"/>
-                <Label fx:id="lblResultSummary" text="Arquivo convertido com sucesso." styleClass="callout-title"/>
+                <Label text="%common.completed" styleClass="badge, badge-success"/>
+                <Label fx:id="lblResultSummary" text="%converter.result_success" styleClass="callout-title"/>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Button fx:id="btnOpenFile" text="Abrir Arquivo" onAction="#onOpenOutputFile" styleClass="button-primary"/>
-                <Button fx:id="btnOpenFolder" text="Abrir Pasta" onAction="#onOpenOutputFolder" styleClass="button-outline"/>
+                <Button fx:id="btnOpenFile" text="%common.open_file" onAction="#onOpenOutputFile" styleClass="button-primary"/>
+                <Button fx:id="btnOpenFolder" text="%common.open_folder" onAction="#onOpenOutputFolder" styleClass="button-outline"/>
             </HBox>
 
             <!-- Status e Ações Principais -->
             <HBox alignment="CENTER_LEFT" spacing="12">
-                <Label fx:id="lblStatus" text="Pronto para converter" styleClass="text-secondary"/>
+                <Label fx:id="lblStatus" text="%converter.status_ready" styleClass="text-secondary"/>
                 <Region HBox.hgrow="ALWAYS"/>
                 <HBox spacing="10" alignment="CENTER_RIGHT">
-                    <Button fx:id="btnAddToQueue" text="Adicionar à Fila" onAction="#onAddToQueue" styleClass="button-outline" disable="true"/>
-                    <Button fx:id="btnCancel" text="Cancelar" onAction="#onCancelConversion" styleClass="button-outline" disable="true"/>
-                    <Button fx:id="btnConvert" text="Converter Agora" onAction="#onStartConversion" styleClass="button-primary" disable="true"/>
+                    <Button fx:id="btnAddToQueue" text="%common.add_to_queue" onAction="#onAddToQueue" styleClass="button-outline" disable="true"/>
+                    <Button fx:id="btnCancel" text="%common.cancel" onAction="#onCancelConversion" styleClass="button-outline" disable="true"/>
+                    <Button fx:id="btnConvert" text="%converter.btn_convert_now" onAction="#onStartConversion" styleClass="button-primary" disable="true"/>
                 </HBox>
             </HBox>
         </VBox>

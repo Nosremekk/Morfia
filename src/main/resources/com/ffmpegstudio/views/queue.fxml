@@ -20,8 +20,8 @@
     <VBox spacing="16">
         <!-- Header -->
         <VBox styleClass="view-header" spacing="4">
-            <Label text="Fila de Processamento em Lote" styleClass="view-title"/>
-            <Label text="Gerencie, reordene e execute tarefas multimídia em segundo plano com limite configurável de paralelismo."
+            <Label text="%queue.title" styleClass="view-title"/>
+            <Label text="%queue.subtitle"
                    styleClass="view-subtitle"/>
         </VBox>
 
@@ -30,24 +30,24 @@
             <!-- Toolbar Card -->
             <VBox styleClass="card" spacing="14">
                 <HBox spacing="12" alignment="CENTER_LEFT">
-                    <Button fx:id="btnAddBatch" text="Adicionar Arquivos em Lote..." onAction="#handleAddBatchFiles" styleClass="button-primary"/>
+                    <Button fx:id="btnAddBatch" text="%queue.add_batch" onAction="#handleAddBatchFiles" styleClass="button-primary"/>
                     <VBox spacing="2">
-                        <Label text="Preset para novos itens:" styleClass="metric-label"/>
+                        <Label text="%queue.preset_label" styleClass="metric-label"/>
                         <ComboBox fx:id="cmbBatchPreset" prefWidth="240"/>
                     </VBox>
 
                     <Region HBox.hgrow="ALWAYS"/>
 
-                    <Button fx:id="btnStartPause" text="Iniciar Fila" onAction="#handleToggleStartPause" styleClass="button-success"/>
-                    <Button fx:id="btnClearFinished" text="Limpar Concluídas" onAction="#handleClearFinished" styleClass="button-outline"/>
-                    <Button fx:id="btnCancelAll" text="Cancelar Tudo" onAction="#handleCancelAll" styleClass="button-danger"/>
+                    <Button fx:id="btnStartPause" text="%queue.start" onAction="#handleToggleStartPause" styleClass="button-success"/>
+                    <Button fx:id="btnClearFinished" text="%queue.clear_finished" onAction="#handleClearFinished" styleClass="button-outline"/>
+                    <Button fx:id="btnCancelAll" text="%queue.cancel_all" onAction="#handleCancelAll" styleClass="button-danger"/>
                 </HBox>
 
                 <!-- Aggregate Progress Bar -->
                 <VBox spacing="6">
                     <HBox alignment="CENTER_LEFT" spacing="10">
-                        <Label text="Progresso Geral:" styleClass="text-secondary"/>
-                        <Label fx:id="lblSummaryStatus" text="Fila vazia." styleClass="text-primary"/>
+                        <Label text="%queue.overall_progress" styleClass="text-secondary"/>
+                        <Label fx:id="lblSummaryStatus" text="%queue.empty" styleClass="text-primary"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Label fx:id="lblProgressPercent" text="0%" styleClass="badge, badge-info"/>
                     </HBox>
@@ -58,10 +58,10 @@
             <!-- Queue Jobs List -->
             <VBox fx:id="queueListCard" styleClass="card" spacing="10" VBox.vgrow="ALWAYS">
                 <HBox alignment="CENTER_LEFT" spacing="10">
-                    <Label text="Tarefas na Fila" styleClass="card-title"/>
-                    <Label fx:id="lblJobsCount" text="0 tarefas" styleClass="badge, badge-neutral"/>
+                    <Label text="%queue.tasks_title" styleClass="card-title"/>
+                    <Label fx:id="lblJobsCount" text="%queue.tasks_zero" styleClass="badge, badge-neutral"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Label text="Arraste tarefas pendentes para reordenar ou solte arquivos aqui para adicionar em lote" styleClass="text-muted"/>
+                    <Label text="%queue.reorder_hint" styleClass="text-muted"/>
                 </HBox>
 
                 <ListView fx:id="lvQueueJobs" prefHeight="420" styleClass="list-view"/>

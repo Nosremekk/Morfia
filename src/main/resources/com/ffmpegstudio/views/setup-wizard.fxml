@@ -24,10 +24,10 @@
 
         <HBox alignment="CENTER_LEFT" spacing="12">
             <VBox spacing="4" HBox.hgrow="ALWAYS">
-                <Label fx:id="lblTitle" text="Assistente de Configuração do FFmpeg" styleClass="view-title"/>
-                <Label fx:id="lblStepIndicator" text="Etapa 1 de 3 — Detecção Automática" styleClass="text-secondary"/>
+                <Label fx:id="lblTitle" text="%wizard.title" styleClass="view-title"/>
+                <Label fx:id="lblStepIndicator" text="%wizard.step_indicator" styleClass="text-secondary"/>
             </VBox>
-            <Button fx:id="btnSkipForNow" text="Configurar Depois" styleClass="button-outline" onAction="#handleSkipForNow"/>
+            <Button fx:id="btnSkipForNow" text="%wizard.skip" styleClass="button-outline" onAction="#handleSkipForNow"/>
         </HBox>
 
         <ProgressBar fx:id="stepProgress" progress="0.33" maxWidth="Infinity" prefHeight="8"/>
@@ -35,12 +35,12 @@
         <!-- Step Card -->
         <VBox spacing="14" styleClass="card">
             <HBox alignment="CENTER_LEFT" spacing="10">
-                <Label fx:id="lblStepHeading" text="1. Detecção Automática" styleClass="card-title"/>
+                <Label fx:id="lblStepHeading" text="%wizard.step1_heading" styleClass="card-title"/>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Label fx:id="lblDetectionBadge" text="Verificando..." styleClass="badge, badge-info"/>
+                <Label fx:id="lblDetectionBadge" text="%wizard.checking" styleClass="badge, badge-info"/>
             </HBox>
             <Label fx:id="lblStepDescription" wrapText="true" styleClass="text-secondary"
-                   text="Este aplicativo opera 100% offline e utiliza FFmpeg e FFprobe instalados no seu computador. Estamos detectando o sistema e validando os binários automaticamente."/>
+                   text="%wizard.step1_desc"/>
 
             <!-- Interactive Step Content Container -->
             <VBox fx:id="stepContentBox" spacing="10"/>
@@ -49,36 +49,36 @@
 
             <!-- Manual Executable Selection (shown in Step 2 or when auto-detection needs adjustment) -->
             <VBox fx:id="manualPathsBox" spacing="8">
-                <Label text="Caminhos dos Executáveis" styleClass="field-label"/>
+                <Label text="%wizard.paths_title" styleClass="field-label"/>
                 <HBox spacing="8" alignment="CENTER_LEFT">
                     <Label text="FFmpeg:" prefWidth="70"/>
-                    <TextField fx:id="txtFfmpegPath" HBox.hgrow="ALWAYS" promptText="ffmpeg ou caminho completo"/>
-                    <Button text="Selecionar..." styleClass="button-outline" onAction="#handleBrowseFfmpeg"/>
+                    <TextField fx:id="txtFfmpegPath" HBox.hgrow="ALWAYS" promptText="%wizard.ffmpeg_prompt"/>
+                    <Button text="%wizard.select" styleClass="button-outline" onAction="#handleBrowseFfmpeg"/>
                 </HBox>
                 <HBox spacing="8" alignment="CENTER_LEFT">
                     <Label text="FFprobe:" prefWidth="70"/>
-                    <TextField fx:id="txtFfprobePath" HBox.hgrow="ALWAYS" promptText="ffprobe ou caminho completo"/>
-                    <Button text="Selecionar..." styleClass="button-outline" onAction="#handleBrowseFfprobe"/>
+                    <TextField fx:id="txtFfprobePath" HBox.hgrow="ALWAYS" promptText="%wizard.ffprobe_prompt"/>
+                    <Button text="%wizard.select" styleClass="button-outline" onAction="#handleBrowseFfprobe"/>
                 </HBox>
             </VBox>
 
             <TextArea fx:id="txtDetailsOutput" editable="false" wrapText="true" prefRowCount="8" styleClass="mono-field"/>
 
             <HBox spacing="10" alignment="CENTER_RIGHT">
-                <Button fx:id="btnActionPrimary" text="Detectar Novamente" styleClass="button-outline" onAction="#handleStepAction"/>
+                <Button fx:id="btnActionPrimary" text="%wizard.detect_again" styleClass="button-outline" onAction="#handleStepAction"/>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Button fx:id="btnPrev" text="Anterior" styleClass="button-outline" onAction="#handlePrevStep"/>
-                <Button fx:id="btnNext" text="Próximo" styleClass="button-primary" onAction="#handleNextStep"/>
+                <Button fx:id="btnPrev" text="%wizard.prev" styleClass="button-outline" onAction="#handlePrevStep"/>
+                <Button fx:id="btnNext" text="%wizard.next" styleClass="button-primary" onAction="#handleNextStep"/>
             </HBox>
         </VBox>
 
         <!-- About & License Card (KD-001 / KD-002) -->
         <VBox spacing="8" styleClass="card">
-            <Label text="Sobre o Aplicativo &amp; Licenciamento" styleClass="card-title"/>
+            <Label text="%wizard.about.title" styleClass="card-title"/>
             <Label fx:id="lblAboutIdentity" wrapText="true"/>
             <Label fx:id="lblAboutLicense" wrapText="true" styleClass="text-secondary"/>
             <Label wrapText="true" styleClass="text-secondary"
-                   text="Aviso Legal: Este aplicativo é independente e não é afiliado ao projeto FFmpeg. FFmpeg e FFprobe são executáveis externos configurados pelo usuário sob suas respectivas licenças (LGPL/GPL). Consulte LICENSE e THIRD_PARTY_NOTICES.md."/>
+                   text="%wizard.about.legal"/>
         </VBox>
     </VBox>
 </ScrollPane>

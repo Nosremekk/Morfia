@@ -82,6 +82,13 @@ public class MainLayoutController {
     @FXML private Circle statusDot;
     @FXML private Label lblStatusText;
     @FXML private Label lblVersionBadge;
+    @FXML private Label lblBrandSubtitle;
+    @FXML private Label lblSectionHome;
+    @FXML private Label lblSectionQuick;
+    @FXML private Label lblSectionAdvanced;
+    @FXML private Label lblSectionActivity;
+    @FXML private Label lblSectionSystem;
+    @FXML private Label lblEngineHeader;
     @FXML private HBox brandBox;
     @FXML private VBox statusFooter;
 
@@ -153,46 +160,36 @@ public class MainLayoutController {
     }
 
     public void applyLocalizedLabels() {
-        boolean isEnglish = Locale.ENGLISH.getLanguage().equals(I18n.getCurrentLocale().getLanguage());
-        if (isEnglish) {
-            btnNavDashboard.setText("Home");
-            btnNavWorkspace.setText("Library");
-            btnNavConverter.setText("Convert");
-            btnNavCompression.setText("Reduce Size");
-            btnNavTools.setText("Trim, Audio & GIF");
-            btnNavConcat.setText("Merge Videos");
-            btnNavFilters.setText("Filters & Adjustments");
-            btnNavSubtitles.setText("Subtitles");
-            btnNavStreams.setText("Tracks & Info");
-            queueBaseLabel = "Queue";
-            btnNavHistory.setText("History");
-            btnNavSettings.setText("Settings");
-            if (btnNavSetupWizard != null) {
-                btnNavSetupWizard.setText("FFmpeg Assistant");
-            }
-        } else {
-            btnNavDashboard.setText("Início");
-            btnNavWorkspace.setText("Biblioteca");
-            btnNavConverter.setText("Converter");
-            btnNavCompression.setText("Reduzir Tamanho");
-            btnNavTools.setText("Cortar, Áudio & GIF");
-            btnNavConcat.setText("Juntar Vídeos");
-            btnNavFilters.setText("Filtros & Ajustes");
-            btnNavSubtitles.setText("Legendas");
-            btnNavStreams.setText("Faixas & Informações");
-            queueBaseLabel = "Fila";
-            btnNavHistory.setText("Histórico");
-            btnNavSettings.setText("Configurações");
-            if (btnNavSetupWizard != null) {
-                btnNavSetupWizard.setText("Assistente FFmpeg");
-            }
+        if (lblBrandSubtitle != null) lblBrandSubtitle.setText(I18n.get("brand.subtitle"));
+        if (lblSectionHome != null) lblSectionHome.setText(I18n.get("sidebar.section.home"));
+        if (lblSectionQuick != null) lblSectionQuick.setText(I18n.get("sidebar.section.quick"));
+        if (lblSectionAdvanced != null) lblSectionAdvanced.setText(I18n.get("sidebar.section.advanced"));
+        if (lblSectionActivity != null) lblSectionActivity.setText(I18n.get("sidebar.section.activity"));
+        if (lblSectionSystem != null) lblSectionSystem.setText(I18n.get("sidebar.section.system"));
+        if (lblEngineHeader != null) lblEngineHeader.setText(I18n.get("sidebar.engine"));
+
+        btnNavDashboard.setText(I18n.get("nav.dashboard"));
+        btnNavWorkspace.setText(I18n.get("nav.workspace"));
+        btnNavConverter.setText(I18n.get("nav.converter"));
+        btnNavCompression.setText(I18n.get("nav.compression"));
+        btnNavTools.setText(I18n.get("nav.tools"));
+        btnNavConcat.setText(I18n.get("nav.concat"));
+        btnNavFilters.setText(I18n.get("nav.filters"));
+        btnNavSubtitles.setText(I18n.get("nav.subtitles"));
+        btnNavStreams.setText(I18n.get("nav.streams"));
+        queueBaseLabel = I18n.get("nav.queue");
+        btnNavHistory.setText(I18n.get("nav.history"));
+        btnNavSettings.setText(I18n.get("nav.settings"));
+        if (btnNavSetupWizard != null) {
+            btnNavSetupWizard.setText(I18n.get("nav.setup_wizard"));
         }
         updateQueueBadge();
+        updateStatusFooterTooltip(isEngineReady());
     }
 
     private void setupStatusFooterTooltip() {
         if (statusFooter == null) return;
-        statusFooterTooltip = new Tooltip("Verificando motor FFmpeg...");
+        statusFooterTooltip = new Tooltip(I18n.get("sidebar.status.checking"));
         Tooltip.install(statusFooter, statusFooterTooltip);
         updateStatusFooterTooltip(isEngineReady());
     }
@@ -200,9 +197,9 @@ public class MainLayoutController {
     private void updateStatusFooterTooltip(boolean isReady) {
         if (statusFooterTooltip == null) return;
         if (isReady) {
-            statusFooterTooltip.setText("Motor FFmpeg pronto. Clique para abrir Configurações.");
+            statusFooterTooltip.setText(I18n.get("sidebar.status.tooltip.ready"));
         } else {
-            statusFooterTooltip.setText("FFmpeg não configurado. Clique para abrir o Assistente FFmpeg.");
+            statusFooterTooltip.setText(I18n.get("sidebar.status.tooltip.not_ready"));
         }
     }
 
@@ -540,16 +537,8 @@ public class MainLayoutController {
     }
 
     private FXMLLoader createLocalizedLoader(String fxmlPath) {
-        FXMLLoader loader = new FXMLLoader(getClass().getResource(fxmlPath));
-        try {
-            ResourceBundle bundle = I18n.getBundle();
-            if (bundle != null) {
-                loader.setResources(bundle);
-            }
-        } catch (Exception e) {
-            logger.debug("Loading {} without ResourceBundle fallback: {}", fxmlPath, e.getMessage());
-        }
-        return loader;
+        ResourceBundle bundle = I18n.getBundle();
+        return new FXMLLoader(getClass().getResource(fxmlPath), bundle);
     }
 
     private void loadViews() {

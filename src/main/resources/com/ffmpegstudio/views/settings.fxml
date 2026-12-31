@@ -29,8 +29,8 @@
                 <!-- Header -->
                 <HBox alignment="CENTER_LEFT" styleClass="view-header">
                     <VBox spacing="4">
-                        <Label text="Configurações" styleClass="view-title"/>
-                        <Label text="Personalize idioma, tema, desempenho, placa de vídeo e os executáveis locais do FFmpeg." styleClass="view-subtitle"/>
+                        <Label text="%settings.title" styleClass="view-title"/>
+                        <Label text="%settings.subtitle" styleClass="view-subtitle"/>
                     </VBox>
                 </HBox>
 
@@ -40,85 +40,85 @@
                     <TabPane tabClosingPolicy="UNAVAILABLE" styleClass="card">
 
                         <!-- ABA 1: GERAL -->
-                        <Tab text="Geral">
+                        <Tab text="%settings.tab.general">
                             <VBox spacing="18">
                                 <padding><Insets top="14"/></padding>
 
                                 <VBox spacing="2">
-                                    <Label text="Aparência e Idioma" styleClass="card-title"/>
-                                    <Label text="Defina o idioma da interface e o tema visual da aplicação." styleClass="card-subtitle"/>
+                                    <Label text="%settings.appearance.title" styleClass="card-title"/>
+                                    <Label text="%settings.appearance.subtitle" styleClass="card-subtitle"/>
                                 </VBox>
 
                                 <HBox spacing="16">
                                     <VBox spacing="6" HBox.hgrow="ALWAYS">
-                                        <Label text="Idioma da Interface" styleClass="field-label"/>
+                                        <Label text="%settings.language" styleClass="field-label"/>
                                         <ComboBox fx:id="cmbLanguage" maxWidth="Infinity"/>
                                     </VBox>
                                     <VBox spacing="6" HBox.hgrow="ALWAYS">
-                                        <Label text="Tema Visual" styleClass="field-label"/>
+                                        <Label text="%settings.theme" styleClass="field-label"/>
                                         <ComboBox fx:id="cmbTheme" maxWidth="Infinity"/>
                                     </VBox>
                                 </HBox>
 
                                 <VBox spacing="14" styleClass="section-divider">
                                     <VBox spacing="2">
-                                        <Label text="Pastas e Confirmações" styleClass="card-title"/>
-                                        <Label text="Escolha onde os arquivos processados e temporários serão salvos." styleClass="card-subtitle"/>
+                                        <Label text="%settings.folders.title" styleClass="card-title"/>
+                                        <Label text="%settings.folders.subtitle" styleClass="card-subtitle"/>
                                     </VBox>
 
                                     <VBox spacing="6">
-                                        <Label text="Pasta Padrão de Saída" styleClass="field-label"/>
+                                        <Label text="%settings.default_output_dir" styleClass="field-label"/>
                                         <HBox spacing="10" alignment="CENTER_LEFT">
-                                            <TextField fx:id="txtOutputDir" promptText="Pasta padrão para salvar os arquivos processados" HBox.hgrow="ALWAYS"/>
-                                            <Button fx:id="btnBrowseOutput" text="Procurar..." onAction="#onBrowseOutput" styleClass="button-outline"/>
+                                            <TextField fx:id="txtOutputDir" promptText="%settings.default_output_prompt" HBox.hgrow="ALWAYS"/>
+                                            <Button fx:id="btnBrowseOutput" text="%common.browse" onAction="#onBrowseOutput" styleClass="button-outline"/>
                                         </HBox>
                                     </VBox>
 
                                     <VBox spacing="6">
-                                        <Label text="Pasta Temporária" styleClass="field-label"/>
+                                        <Label text="%settings.temp_dir" styleClass="field-label"/>
                                         <TextField fx:id="txtTempDir" promptText="/tmp"/>
                                     </VBox>
 
-                                    <CheckBox fx:id="chkConfirmations" text="Exibir confirmações de segurança antes de ações críticas"/>
-                                    <CheckBox fx:id="chkAutoStartQueue" text="Iniciar fila automaticamente ao adicionar tarefas"/>
+                                    <CheckBox fx:id="chkConfirmations" text="%settings.confirmations"/>
+                                    <CheckBox fx:id="chkAutoStartQueue" text="%settings.auto_start_queue"/>
                                 </VBox>
                             </VBox>
                         </Tab>
 
                         <!-- ABA 2: DESEMPENHO & GPU -->
-                        <Tab text="Desempenho &amp; GPU">
+                        <Tab text="%settings.tab.performance">
                             <VBox spacing="18">
                                 <padding><Insets top="14"/></padding>
 
                                 <VBox spacing="2">
-                                    <Label text="Limites de Processamento e Armazenamento" styleClass="card-title"/>
-                                    <Label text="Ajuste quantas tarefas rodam ao mesmo tempo e o espaço reservado para cache e logs." styleClass="card-subtitle"/>
+                                    <Label text="%settings.limits.title" styleClass="card-title"/>
+                                    <Label text="%settings.limits.subtitle" styleClass="card-subtitle"/>
                                 </VBox>
 
                                 <HBox spacing="20" alignment="CENTER_LEFT">
                                     <VBox spacing="6">
-                                        <Label text="Concorrência Máxima" styleClass="field-label"/>
+                                        <Label text="%settings.concurrency" styleClass="field-label"/>
                                         <Spinner fx:id="spinnerConcurrency" prefWidth="120"/>
                                     </VBox>
                                     <VBox spacing="6">
-                                        <Label text="Limite de Cache (MB)" styleClass="field-label"/>
+                                        <Label text="%settings.cache_limit" styleClass="field-label"/>
                                         <Spinner fx:id="spinnerCacheLimit" prefWidth="120"/>
                                     </VBox>
                                     <VBox spacing="6">
-                                        <Label text="Retenção de Logs (dias)" styleClass="field-label"/>
+                                        <Label text="%settings.log_retention" styleClass="field-label"/>
                                         <Spinner fx:id="spinnerLogRetention" prefWidth="120"/>
                                     </VBox>
                                 </HBox>
 
                                 <VBox spacing="12" styleClass="section-divider">
                                     <VBox spacing="2">
-                                        <Label text="Aceleração por Placa de Vídeo (GPU)" styleClass="card-title"/>
-                                        <Label text="Verifique se sua placa de vídeo possui codificadores acelerados por hardware compatíveis." styleClass="card-subtitle"/>
+                                        <Label text="%settings.gpu.title" styleClass="card-title"/>
+                                        <Label text="%settings.gpu.subtitle" styleClass="card-subtitle"/>
                                     </VBox>
 
                                     <HBox spacing="10" alignment="CENTER_LEFT">
-                                        <Button fx:id="btnProbeHardware" text="Testar Placa de Vídeo (GPU)" onAction="#onProbeHardware" styleClass="button-primary"/>
-                                        <Label fx:id="lblDriStatus" text="Clique para testar os dispositivos de vídeo e codificadores de hardware disponíveis." styleClass="text-secondary" wrapText="true"/>
+                                        <Button fx:id="btnProbeHardware" text="%settings.gpu.probe" onAction="#onProbeHardware" styleClass="button-primary"/>
+                                        <Label fx:id="lblDriStatus" text="%settings.gpu.initial" styleClass="text-secondary" wrapText="true"/>
                                     </HBox>
 
                                     <ListView fx:id="listHwAccels" prefHeight="220"/>
@@ -127,71 +127,71 @@
                         </Tab>
 
                         <!-- ABA 3: FFMPEG & CAPACIDADES -->
-                        <Tab text="FFmpeg &amp; Capacidades">
+                        <Tab text="%settings.tab.ffmpeg">
                             <VBox spacing="18">
                                 <padding><Insets top="14"/></padding>
 
                                 <HBox alignment="CENTER_LEFT" spacing="12">
                                     <VBox spacing="2">
-                                        <Label text="Executáveis do FFmpeg e FFprobe" styleClass="card-title"/>
-                                        <Label text="Informe executáveis personalizados ou utilize a detecção automática do sistema." styleClass="card-subtitle"/>
+                                        <Label text="%settings.executables.title" styleClass="card-title"/>
+                                        <Label text="%settings.executables.subtitle" styleClass="card-subtitle"/>
                                     </VBox>
                                     <Region HBox.hgrow="ALWAYS"/>
                                     <HBox spacing="10" alignment="CENTER_RIGHT">
                                         <ProgressIndicator fx:id="progressTesting" prefWidth="20" prefHeight="20"/>
-                                        <Button fx:id="btnAutoDetect" text="Autodetectar" onAction="#onAutoDetect" styleClass="button-outline"/>
-                                        <Button fx:id="btnTest" text="Recarregar Capacidades" onAction="#onTest" styleClass="button"/>
+                                        <Button fx:id="btnAutoDetect" text="%settings.executables.autodetect" onAction="#onAutoDetect" styleClass="button-outline"/>
+                                        <Button fx:id="btnTest" text="%settings.executables.reload" onAction="#onTest" styleClass="button"/>
                                     </HBox>
                                 </HBox>
 
                                 <VBox spacing="14">
                                     <!-- FFmpeg -->
                                     <VBox spacing="6">
-                                        <Label text="Caminho do FFmpeg" styleClass="field-label"/>
+                                        <Label text="%settings.executables.ffmpeg_path" styleClass="field-label"/>
                                         <HBox spacing="10" alignment="CENTER_LEFT">
-                                            <TextField fx:id="txtFfmpegPath" promptText="ex.: ffmpeg ou /usr/bin/ffmpeg" HBox.hgrow="ALWAYS"/>
-                                            <Button fx:id="btnBrowseFfmpeg" text="Procurar..." onAction="#onBrowseFfmpeg" styleClass="button-outline"/>
+                                            <TextField fx:id="txtFfmpegPath" promptText="%settings.executables.ffmpeg_prompt" HBox.hgrow="ALWAYS"/>
+                                            <Button fx:id="btnBrowseFfmpeg" text="%common.browse" onAction="#onBrowseFfmpeg" styleClass="button-outline"/>
                                         </HBox>
                                         <HBox spacing="6" alignment="CENTER_LEFT">
                                             <Circle fx:id="dotFfmpeg" radius="4" styleClass="status-dot, dot-warning"/>
-                                            <Label fx:id="lblFfmpegStatus" text="Aguardando verificação" styleClass="text-muted"/>
+                                            <Label fx:id="lblFfmpegStatus" text="%settings.executables.awaiting" styleClass="text-muted"/>
                                         </HBox>
                                     </VBox>
 
                                     <!-- FFprobe -->
                                     <VBox spacing="6">
-                                        <Label text="Caminho do FFprobe" styleClass="field-label"/>
+                                        <Label text="%settings.executables.ffprobe_path" styleClass="field-label"/>
                                         <HBox spacing="10" alignment="CENTER_LEFT">
-                                            <TextField fx:id="txtFfprobePath" promptText="ex.: ffprobe ou /usr/bin/ffprobe" HBox.hgrow="ALWAYS"/>
-                                            <Button fx:id="btnBrowseFfprobe" text="Procurar..." onAction="#onBrowseFfprobe" styleClass="button-outline"/>
+                                            <TextField fx:id="txtFfprobePath" promptText="%settings.executables.ffprobe_prompt" HBox.hgrow="ALWAYS"/>
+                                            <Button fx:id="btnBrowseFfprobe" text="%common.browse" onAction="#onBrowseFfprobe" styleClass="button-outline"/>
                                         </HBox>
                                         <HBox spacing="6" alignment="CENTER_LEFT">
                                             <Circle fx:id="dotFfprobe" radius="4" styleClass="status-dot, dot-warning"/>
-                                            <Label fx:id="lblFfprobeStatus" text="Aguardando verificação" styleClass="text-muted"/>
+                                            <Label fx:id="lblFfprobeStatus" text="%settings.executables.awaiting" styleClass="text-muted"/>
                                         </HBox>
                                     </VBox>
                                 </VBox>
 
                                 <VBox spacing="12" styleClass="section-divider">
                                     <VBox spacing="2">
-                                        <Label text="Capacidades Detectadas" styleClass="card-title"/>
-                                        <Label text="Codificadores de vídeo, áudio e filtros disponíveis na instalação atual do FFmpeg." styleClass="card-subtitle"/>
+                                        <Label text="%settings.capabilities.title" styleClass="card-title"/>
+                                        <Label text="%settings.capabilities.subtitle" styleClass="card-subtitle"/>
                                     </VBox>
 
                                     <TabPane tabClosingPolicy="UNAVAILABLE" minHeight="230">
-                                        <Tab text="Encoders de Vídeo">
+                                        <Tab text="%settings.capabilities.video_encoders">
                                             <VBox spacing="8">
                                                 <padding><Insets top="10"/></padding>
                                                 <ListView fx:id="listVideoEncoders" prefHeight="200"/>
                                             </VBox>
                                         </Tab>
-                                        <Tab text="Encoders de Áudio">
+                                        <Tab text="%settings.capabilities.audio_encoders">
                                             <VBox spacing="8">
                                                 <padding><Insets top="10"/></padding>
                                                 <ListView fx:id="listAudioEncoders" prefHeight="200"/>
                                             </VBox>
                                         </Tab>
-                                        <Tab text="Filtros de Vídeo">
+                                        <Tab text="%settings.capabilities.video_filters">
                                             <VBox spacing="8">
                                                 <padding><Insets top="10"/></padding>
                                                 <ListView fx:id="listFilters" prefHeight="200"/>
@@ -214,8 +214,8 @@
         <HBox styleClass="sticky-footer" spacing="12" alignment="CENTER_RIGHT">
             <Label fx:id="lblSaveStatus" styleClass="field-label"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button fx:id="btnReset" text="Restaurar Padrões" onAction="#onReset" styleClass="button-outline"/>
-            <Button fx:id="btnSave" text="Salvar Configurações" onAction="#onSave" styleClass="button-primary"/>
+            <Button fx:id="btnReset" text="%common.reset" onAction="#onReset" styleClass="button-outline"/>
+            <Button fx:id="btnSave" text="%settings.save_btn" onAction="#onSave" styleClass="button-primary"/>
         </HBox>
     </bottom>
 </BorderPane>

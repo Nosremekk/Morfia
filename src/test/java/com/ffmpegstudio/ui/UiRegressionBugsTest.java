@@ -6,6 +6,7 @@ import com.ffmpegstudio.domain.model.FFmpegCapabilities;
 import com.ffmpegstudio.domain.port.CapabilityDetectorPort;
 import com.ffmpegstudio.ui.controller.CompressionController;
 import com.ffmpegstudio.ui.util.AsyncHelper;
+import com.ffmpegstudio.ui.util.I18n;
 import com.ffmpegstudio.ui.viewmodel.CompressionViewModel;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
@@ -97,7 +98,10 @@ class UiRegressionBugsTest {
         CountDownLatch loadLatch = new CountDownLatch(1);
         Platform.runLater(() -> {
             try {
-                FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/ffmpegstudio/views/dashboard.fxml"));
+                FXMLLoader loader = new FXMLLoader(
+                        getClass().getResource("/com/ffmpegstudio/views/dashboard.fxml"),
+                        I18n.getBundle()
+                );
                 loader.load();
                 loaderRef.set(loader);
             } catch (Exception e) {
@@ -143,7 +147,10 @@ class UiRegressionBugsTest {
         CountDownLatch loadLatch = new CountDownLatch(1);
         Platform.runLater(() -> {
             try {
-                FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/ffmpegstudio/views/compression.fxml"));
+                FXMLLoader loader = new FXMLLoader(
+                        getClass().getResource("/com/ffmpegstudio/views/compression.fxml"),
+                        I18n.getBundle()
+                );
                 loader.load();
                 loaderRef.set(loader);
             } catch (Exception e) {

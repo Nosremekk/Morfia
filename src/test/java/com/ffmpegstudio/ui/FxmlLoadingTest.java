@@ -6,6 +6,7 @@ import com.ffmpegstudio.domain.model.FFmpegCapabilities;
 import com.ffmpegstudio.domain.port.CapabilityDetectorPort;
 import com.ffmpegstudio.ui.controller.MainLayoutController;
 import com.ffmpegstudio.ui.util.AsyncHelper;
+import com.ffmpegstudio.ui.util.I18n;
 import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
@@ -186,7 +187,7 @@ class FxmlLoadingTest {
             try {
                 URL url = getClass().getResource(fxmlPath);
                 assertNotNull(url, "Missing FXML resource: " + fxmlPath);
-                FXMLLoader loader = new FXMLLoader(url);
+                FXMLLoader loader = new FXMLLoader(url, I18n.getBundle());
                 loaded.set(loader.load());
             } catch (Throwable t) {
                 error.set(t);
@@ -228,7 +229,10 @@ class FxmlLoadingTest {
 
         Platform.runLater(() -> {
             try {
-                FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/ffmpegstudio/views/main-layout.fxml"));
+                FXMLLoader loader = new FXMLLoader(
+                        getClass().getResource("/com/ffmpegstudio/views/main-layout.fxml"),
+                        I18n.getBundle()
+                );
                 Parent root = loader.load();
                 mainLoaderRef.set(loader);
                 mainRootRef.set(root);
@@ -288,7 +292,10 @@ class FxmlLoadingTest {
 
         Platform.runLater(() -> {
             try {
-                FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/ffmpegstudio/views/main-layout.fxml"));
+                FXMLLoader loader = new FXMLLoader(
+                        getClass().getResource("/com/ffmpegstudio/views/main-layout.fxml"),
+                        I18n.getBundle()
+                );
                 loader.load();
                 unavailLoaderRef.set(loader);
             } catch (Throwable t) {
@@ -342,6 +349,59 @@ class FxmlLoadingTest {
         assertTrue(assertLatch.await(5, TimeUnit.SECONDS));
         if (assertErr.get() != null) {
             fail("Unavailable-FFmpeg nav state assertion failed", assertErr.get());
+        }
+    }
+
+    @Test
+    @DisplayName("Should load all 14 FXML views without errors or missing keys in English locale")
+    void shouldLoadAllFxmlViewsInEnglishLocale() throws Exception {
+        Assumptions.assumeTrue(fxAvailable, "JavaFX graphical toolkit not available; skipping English FXML load test");
+
+        List<String> allFxmls = List.of(
+                "/com/ffmpegstudio/views/dashboard.fxml",
+                "/com/ffmpegstudio/views/workspace.fxml",
+                "/com/ffmpegstudio/views/converter.fxml",
+                "/com/ffmpegstudio/views/compression.fxml",
+                "/com/ffmpegstudio/views/tools.fxml",
+                "/com/ffmpegstudio/views/concat.fxml",
+                "/com/ffmpegstudio/views/subtitles.fxml",
+                "/com/ffmpegstudio/views/filters.fxml",
+                "/com/ffmpegstudio/views/streams-metadata.fxml",
+                "/com/ffmpegstudio/views/queue.fxml",
+                "/com/ffmpegstudio/views/history.fxml",
+                "/com/ffmpegstudio/views/settings.fxml",
+                "/com/ffmpegstudio/views/setup-wizard.fxml",
+                "/com/ffmpegstudio/views/main-layout.fxml"
+        );
+
+        I18n.setLocale("en");
+        try {
+            for (String fxmlPath : allFxmls) {
+                AtomicReference<Throwable> error = new AtomicReference<>();
+                AtomicReference<Parent> loaded = new AtomicReference<>();
+                CountDownLatch latch = new CountDownLatch(1);
+
+                Platform.runLater(() -> {
+                    try {
+                        URL url = getClass().getResource(fxmlPath);
+                        assertNotNull(url, "Missing FXML resource: " + fxmlPath);
+                        FXMLLoader loader = new FXMLLoader(url, I18n.getBundle());
+                        loaded.set(loader.load());
+                    } catch (Throwable t) {
+                        error.set(t);
+                    } finally {
+                        latch.countDown();
+                    }
+                });
+
+                assertTrue(latch.await(10, TimeUnit.SECONDS), "Timed out loading (en) " + fxmlPath);
+                if (error.get() != null) {
+                    fail("Failed to load (en) " + fxmlPath + ": " + error.get().getMessage(), error.get());
+                }
+                assertNotNull(loaded.get(), "Loaded root was null for (en) " + fxmlPath);
+            }
+        } finally {
+            I18n.setLocale("pt_BR");
         }
     }
 }

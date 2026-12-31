@@ -40,7 +40,10 @@ public class FFmpegStudioApp extends Application {
             AppSettings settings = context.getSettingsService().getSettings();
             I18n.setLocale(settings.language());
 
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/ffmpegstudio/views/main-layout.fxml"));
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/com/ffmpegstudio/views/main-layout.fxml"),
+                    I18n.getBundle()
+            );
             Parent root = loader.load();
             MainLayoutController mainController = loader.getController();
 

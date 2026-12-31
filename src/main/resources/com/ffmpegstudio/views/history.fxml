@@ -22,8 +22,8 @@
 
     <VBox spacing="16">
         <VBox styleClass="view-header" spacing="4">
-            <Label text="Histórico e Diagnóstico Local" styleClass="view-title"/>
-            <Label text="Consulte operações anteriores, duplique configurações ou exporte diagnósticos técnicos do ambiente."
+            <Label text="%history.title" styleClass="view-title"/>
+            <Label text="%history.subtitle"
                    styleClass="view-subtitle"/>
         </VBox>
 
@@ -31,14 +31,14 @@
             <TabPane tabClosingPolicy="UNAVAILABLE" styleClass="card">
 
                 <!-- TAB 1: HISTÓRICO -->
-                <Tab text="Histórico de Operações">
+                <Tab text="%history.tab.operations">
                     <VBox spacing="12">
                         <padding><Insets top="14"/></padding>
                         <HBox spacing="10" alignment="CENTER_LEFT">
-                            <TextField fx:id="txtSearch" promptText="Pesquisar por arquivo ou operação..." HBox.hgrow="ALWAYS"/>
+                            <TextField fx:id="txtSearch" promptText="%history.search_prompt" HBox.hgrow="ALWAYS"/>
                             <ComboBox fx:id="cmbStatusFilter" prefWidth="150"/>
-                            <Button text="Atualizar" onAction="#handleRefresh" styleClass="button-outline"/>
-                            <Button text="Limpar Histórico" onAction="#handleClearHistory" styleClass="button-danger"/>
+                            <Button text="%common.refresh" onAction="#handleRefresh" styleClass="button-outline"/>
+                            <Button text="%history.clear" onAction="#handleClearHistory" styleClass="button-danger"/>
                         </HBox>
 
                         <HBox fx:id="historyFeedbackBox" styleClass="callout, callout-info" alignment="CENTER_LEFT" spacing="10" visible="false" managed="false">
@@ -50,15 +50,15 @@
                 </Tab>
 
                 <!-- TAB 2: DIAGNÓSTICO LOCAL -->
-                <Tab text="Central de Diagnóstico">
+                <Tab text="%history.tab.diagnostics">
                     <VBox spacing="12">
                         <padding><Insets top="14"/></padding>
                         <HBox spacing="12" alignment="CENTER_LEFT">
-                            <Button text="Gerar Relatório Local" onAction="#handleGenerateDiagnostics" styleClass="button-primary"/>
-                            <CheckBox fx:id="chkIncludePaths" text="Incluir caminhos locais de executáveis/diretórios"/>
+                            <Button text="%history.diag.generate" onAction="#handleGenerateDiagnostics" styleClass="button-primary"/>
+                            <CheckBox fx:id="chkIncludePaths" text="%history.diag.include_paths"/>
                             <Region HBox.hgrow="ALWAYS"/>
-                            <Button text="Copiar" onAction="#handleCopyDiagnostics" styleClass="button-outline"/>
-                            <Button text="Exportar .txt..." onAction="#handleExportDiagnostics" styleClass="button-outline"/>
+                            <Button text="%common.copy" onAction="#handleCopyDiagnostics" styleClass="button-outline"/>
+                            <Button text="%history.diag.export" onAction="#handleExportDiagnostics" styleClass="button-outline"/>
                         </HBox>
                         <TextArea fx:id="txtDiagnostics" editable="false" prefHeight="340" styleClass="mono-field"/>
                     </VBox>

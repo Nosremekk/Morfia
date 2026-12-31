@@ -17,8 +17,8 @@
 
     <VBox spacing="16">
         <VBox styleClass="view-header" spacing="4">
-            <Label text="Área de Trabalho Compartilhada (Biblioteca)" styleClass="view-title"/>
-            <Label text="Importe mídias uma única vez e encaminhe para qualquer ferramenta sem duplicar arquivos no disco."
+            <Label text="%workspace.title" styleClass="view-title"/>
+            <Label text="%workspace.subtitle"
                    styleClass="view-subtitle"/>
         </VBox>
 
@@ -27,15 +27,15 @@
             <!-- Import & Search Toolbar -->
             <VBox fx:id="dropContainer" styleClass="card" spacing="12">
                 <HBox spacing="10" alignment="CENTER_LEFT">
-                    <Button text="Importar Arquivos (Ctrl+O)" onAction="#handleImportFiles" styleClass="button-primary"/>
-                    <Button text="Importar Pasta (Ctrl+Shift+O)" onAction="#handleImportFolder" styleClass="button-outline"/>
-                    <Button text="Verificar Alterações no Disco" onAction="#handleRefreshFiles" styleClass="button-outline"/>
+                    <Button text="%workspace.import_files" onAction="#handleImportFiles" styleClass="button-primary"/>
+                    <Button text="%workspace.import_folder" onAction="#handleImportFolder" styleClass="button-outline"/>
+                    <Button text="%workspace.refresh_disk" onAction="#handleRefreshFiles" styleClass="button-outline"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Label fx:id="lblCount" text="0 itens" styleClass="badge, badge-info"/>
+                    <Label fx:id="lblCount" text="%workspace.count_zero" styleClass="badge, badge-info"/>
                 </HBox>
 
                 <HBox spacing="10" alignment="CENTER_LEFT">
-                    <TextField fx:id="txtSearch" promptText="Pesquisar por nome (Ctrl+F)..." HBox.hgrow="ALWAYS"/>
+                    <TextField fx:id="txtSearch" promptText="%workspace.search_prompt" HBox.hgrow="ALWAYS"/>
                     <ComboBox fx:id="cmbKindFilter" prefWidth="140"/>
                     <ComboBox fx:id="cmbSortOrder" prefWidth="170"/>
                 </HBox>
@@ -43,7 +43,7 @@
 
             <!-- Shared Media List -->
             <VBox styleClass="card" spacing="10">
-                <Label text="Mídias na Sessão (Arraste arquivos para cá ou clique nas ações rápidas)" styleClass="card-title"/>
+                <Label text="%workspace.list_title" styleClass="card-title"/>
                 <ListView fx:id="lvLibrary" prefHeight="400" styleClass="list-view"/>
             </VBox>
 

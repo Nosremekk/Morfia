@@ -27,8 +27,8 @@
                     <Insets bottom="8" left="6" right="6" top="4"/>
                 </padding>
                 <VBox spacing="2">
-                    <Label text="Morfia" styleClass="brand-title"/>
-                    <Label text="ESTÚDIO MULTIMÍDIA LOCAL" styleClass="brand-subtitle"/>
+                    <Label text="%app.title" styleClass="brand-title"/>
+                    <Label fx:id="lblBrandSubtitle" text="%brand.subtitle" styleClass="brand-subtitle"/>
                 </VBox>
             </HBox>
 
@@ -40,85 +40,85 @@
                         VBox.vgrow="ALWAYS"
                         styleClass="sidebar-scroll">
                 <VBox spacing="3">
-                    <Label text="INÍCIO" styleClass="sidebar-section-label"/>
+                    <Label fx:id="lblSectionHome" text="%sidebar.section.home" styleClass="sidebar-section-label"/>
                     <Button fx:id="btnNavDashboard"
-                            text="Início"
+                            text="%nav.dashboard"
                             maxWidth="Infinity"
                             styleClass="nav-button"
                             onAction="#showDashboard"/>
 
                     <Button fx:id="btnNavWorkspace"
-                            text="Biblioteca"
+                            text="%nav.workspace"
                             maxWidth="Infinity"
                             styleClass="nav-button"
                             onAction="#showWorkspace"/>
 
-                    <Label text="TAREFAS RÁPIDAS" styleClass="sidebar-section-label"/>
+                    <Label fx:id="lblSectionQuick" text="%sidebar.section.quick" styleClass="sidebar-section-label"/>
                     <Button fx:id="btnNavConverter"
-                            text="Converter"
+                            text="%nav.converter"
                             maxWidth="Infinity"
                             styleClass="nav-button"
                             onAction="#showConverter"/>
 
                     <Button fx:id="btnNavCompression"
-                            text="Reduzir Tamanho"
+                            text="%nav.compression"
                             maxWidth="Infinity"
                             styleClass="nav-button"
                             onAction="#showCompression"/>
 
                     <Button fx:id="btnNavTools"
-                            text="Cortar, Áudio &amp; GIF"
+                            text="%nav.tools"
                             maxWidth="Infinity"
                             styleClass="nav-button"
                             onAction="#showTools"/>
 
                     <Button fx:id="btnNavConcat"
-                            text="Juntar Vídeos"
+                            text="%nav.concat"
                             maxWidth="Infinity"
                             styleClass="nav-button"
                             onAction="#showConcat"/>
 
-                    <Label text="AVANÇADO" styleClass="sidebar-section-label"/>
+                    <Label fx:id="lblSectionAdvanced" text="%sidebar.section.advanced" styleClass="sidebar-section-label"/>
                     <Button fx:id="btnNavFilters"
-                            text="Filtros &amp; Ajustes"
+                            text="%nav.filters"
                             maxWidth="Infinity"
                             styleClass="nav-button"
                             onAction="#showFilters"/>
 
                     <Button fx:id="btnNavSubtitles"
-                            text="Legendas"
+                            text="%nav.subtitles"
                             maxWidth="Infinity"
                             styleClass="nav-button"
                             onAction="#showSubtitles"/>
 
                     <Button fx:id="btnNavStreams"
-                            text="Faixas &amp; Informações"
+                            text="%nav.streams"
                             maxWidth="Infinity"
                             styleClass="nav-button"
                             onAction="#showStreams"/>
 
-                    <Label text="ATIVIDADE" styleClass="sidebar-section-label"/>
+                    <Label fx:id="lblSectionActivity" text="%sidebar.section.activity" styleClass="sidebar-section-label"/>
                     <Button fx:id="btnNavQueue"
-                            text="Fila"
+                            text="%nav.queue"
                             maxWidth="Infinity"
                             styleClass="nav-button"
                             onAction="#showQueue"/>
 
                     <Button fx:id="btnNavHistory"
-                            text="Histórico"
+                            text="%nav.history"
                             maxWidth="Infinity"
                             styleClass="nav-button"
                             onAction="#showHistory"/>
 
-                    <Label text="SISTEMA" styleClass="sidebar-section-label"/>
+                    <Label fx:id="lblSectionSystem" text="%sidebar.section.system" styleClass="sidebar-section-label"/>
                     <Button fx:id="btnNavSettings"
-                            text="Configurações"
+                            text="%nav.settings"
                             maxWidth="Infinity"
                             styleClass="nav-button"
                             onAction="#showSettings"/>
 
                     <Button fx:id="btnNavSetupWizard"
-                            text="Assistente FFmpeg"
+                            text="%nav.setup_wizard"
                             maxWidth="Infinity"
                             styleClass="nav-button"
                             onAction="#showSetupWizard"/>
@@ -132,12 +132,12 @@
                   onMouseClicked="#onStatusFooterClicked">
                 <HBox alignment="CENTER_LEFT" spacing="8">
                     <Circle fx:id="statusDot" radius="4" styleClass="status-dot, dot-warning"/>
-                    <Label text="MOTOR" styleClass="sidebar-meta"/>
+                    <Label fx:id="lblEngineHeader" text="%sidebar.engine" styleClass="sidebar-meta"/>
                     <Region HBox.hgrow="ALWAYS"/>
                     <Label fx:id="lblVersionBadge" text="v1.0.0-rc.1" styleClass="badge"/>
                 </HBox>
                 <Label fx:id="lblStatusText"
-                       text="Verificando motor FFmpeg..."
+                       text="%sidebar.status.checking"
                        styleClass="sidebar-meta"
                        wrapText="true"/>
             </VBox>
