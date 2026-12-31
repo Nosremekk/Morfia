@@ -27,12 +27,17 @@ public record ConversionPreset(
         settings = settings == null ? ConversionSettings.defaultMp4() : settings;
     }
 
+    @Override
+    public String toString() {
+        return name;
+    }
+
     public static List<ConversionPreset> getBuiltInPresets() {
         return List.of(
                 new ConversionPreset(
                         "builtin-mp4-balanced",
-                        "MP4 H.264 Equilibrado",
-                        "Equilíbrio ideal entre compatibilidade universal, tamanho de arquivo e qualidade visual (CRF 23).",
+                        "MP4 Equilibrado (Recomendado)",
+                        "Bom equilíbrio entre qualidade e tamanho; funciona em qualquer dispositivo.",
                         "Geral",
                         new ConversionSettings(
                                 ContainerFormat.MP4, VideoCodecOption.H264_LIBX264, AudioCodecOption.AAC,
@@ -43,8 +48,8 @@ public record ConversionPreset(
                 ),
                 new ConversionPreset(
                         "builtin-mp4-hq",
-                        "MP4 H.264 Alta Qualidade",
-                        "Qualidade visual superior para arquivamento e reprodução local (CRF 18, preset slow).",
+                        "MP4 Alta Qualidade",
+                        "Preserva o máximo de nitidez para guardar ou editar depois.",
                         "Geral",
                         new ConversionSettings(
                                 ContainerFormat.MP4, VideoCodecOption.H264_LIBX264, AudioCodecOption.AAC,
@@ -55,8 +60,8 @@ public record ConversionPreset(
                 ),
                 new ConversionPreset(
                         "builtin-h265-compact",
-                        "H.265 Compacto (HEVC)",
-                        "Máxima compressão moderna com codec H.265 para redução substancial de espaço.",
+                        "Vídeo Compacto (Menor tamanho)",
+                        "Reduz bastante o tamanho do arquivo usando compactação moderna (H.265).",
                         "Compressão",
                         new ConversionSettings(
                                 ContainerFormat.MKV, VideoCodecOption.H265_LIBX265, AudioCodecOption.AAC,
@@ -67,8 +72,8 @@ public record ConversionPreset(
                 ),
                 new ConversionPreset(
                         "builtin-compress-720p",
-                        "Compressão 720p HD",
-                        "Redimensiona para 1280x720 com taxa de quadros e bitrate otimizados para compartilhamento rápido.",
+                        "Enviar no WhatsApp / 720p",
+                        "Redimensiona para 720p HD para envio rápido em chats e redes sociais.",
                         "Compressão",
                         new ConversionSettings(
                                 ContainerFormat.MP4, VideoCodecOption.H264_LIBX264, AudioCodecOption.AAC,
@@ -79,8 +84,8 @@ public record ConversionPreset(
                 ),
                 new ConversionPreset(
                         "builtin-compress-1080p",
-                        "Compressão 1080p Full HD",
-                        "Adequa vídeos de resolução superior (4K) para Full HD 1080p preservando fluidez.",
+                        "Full HD 1080p",
+                        "Reduz vídeos 4K para 1080p Full HD mantendo boa fluidez.",
                         "Compressão",
                         new ConversionSettings(
                                 ContainerFormat.MP4, VideoCodecOption.H264_LIBX264, AudioCodecOption.AAC,
@@ -91,8 +96,8 @@ public record ConversionPreset(
                 ),
                 new ConversionPreset(
                         "builtin-extract-mp3",
-                        "Extração MP3",
-                        "Extrai a faixa sonora e converte para MP3 em 192 kbps estéreo.",
+                        "Extrair Áudio (MP3)",
+                        "Salva apenas o som do vídeo em arquivo MP3 compatível com qualquer player.",
                         "Áudio",
                         new ConversionSettings(
                                 ContainerFormat.MP3, VideoCodecOption.NONE, AudioCodecOption.MP3_LIBMP3LAME,
@@ -103,8 +108,8 @@ public record ConversionPreset(
                 ),
                 new ConversionPreset(
                         "builtin-extract-flac",
-                        "Extração FLAC (Lossless)",
-                        "Extrai o áudio sem perdas preservando a fidelidade acústica integral da gravação.",
+                        "Extrair Áudio Sem Perdas (FLAC)",
+                        "Salva o áudio com qualidade original, sem compressão.",
                         "Áudio",
                         new ConversionSettings(
                                 ContainerFormat.FLAC, VideoCodecOption.NONE, AudioCodecOption.FLAC,
@@ -115,8 +120,8 @@ public record ConversionPreset(
                 ),
                 new ConversionPreset(
                         "builtin-gif-optimized",
-                        "GIF Otimizado",
-                        "Converte pequenos vídeos para GIF animado em 480p.",
+                        "GIF Animado (480p)",
+                        "Transforma trechos curtos em animação leve para compartilhar.",
                         "Web & Animação",
                         new ConversionSettings(
                                 ContainerFormat.MP4, VideoCodecOption.H264_LIBX264, AudioCodecOption.NONE,

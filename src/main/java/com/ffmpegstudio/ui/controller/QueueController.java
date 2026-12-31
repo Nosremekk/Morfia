@@ -75,6 +75,7 @@ public class QueueController {
     }
 
     private void setupPresetsComboBox() {
+        UiComponents.configurePresetComboBox(cmbBatchPreset);
         cmbBatchPreset.setItems(viewModel.getAvailablePresets());
         if (!viewModel.getAvailablePresets().isEmpty()) {
             cmbBatchPreset.getSelectionModel().selectFirst();

@@ -190,6 +190,7 @@ public class ConverterController {
         });
 
         // Presets
+        com.ffmpegstudio.ui.component.UiComponents.configurePresetComboBox(comboPresets);
         comboPresets.setItems(viewModel.getAvailablePresets());
         comboPresets.getSelectionModel().selectedItemProperty().addListener((obs, oldV, preset) -> {
             if (preset != null) {

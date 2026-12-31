@@ -1,5 +1,6 @@
 package com.ffmpegstudio.ui.component;
 
+import com.ffmpegstudio.domain.model.ConversionPreset;
 import com.ffmpegstudio.ui.FFmpegStudioApp;
 import javafx.animation.PauseTransition;
 import javafx.application.Platform;
@@ -10,7 +11,9 @@ import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonBar;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.TextArea;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
@@ -180,5 +183,47 @@ public final class UiComponents {
             counter++;
         } while (Files.exists(candidate) && counter < 10_000);
         return candidate;
+    }
+
+    /**
+     * Configures a ComboBox of ConversionPreset to show only the human-readable name
+     * in the button area and a clean title + short description in the dropdown list.
+     */
+    public static void configurePresetComboBox(ComboBox<ConversionPreset> comboBox) {
+        if (comboBox == null) {
+            return;
+        }
+        comboBox.setButtonCell(new ListCell<>() {
+            @Override
+            protected void updateItem(ConversionPreset item, boolean empty) {
+                super.updateItem(item, empty);
+                setText(empty || item == null ? null : item.name());
+            }
+        });
+        comboBox.setCellFactory(lv -> new ListCell<>() {
+            @Override
+            protected void updateItem(ConversionPreset item, boolean empty) {
+                super.updateItem(item, empty);
+                if (empty || item == null) {
+                    setText(null);
+                    setGraphic(null);
+                    return;
+                }
+                Label title = new Label(item.name());
+                title.getStyleClass().add("cell-title");
+
+                VBox box = new VBox(2, title);
+                box.setMaxWidth(340);
+                if (item.description() != null && !item.description().isBlank()) {
+                    Label desc = new Label(item.description());
+                    desc.getStyleClass().add("cell-subtitle");
+                    desc.setWrapText(true);
+                    desc.setMaxWidth(340);
+                    box.getChildren().add(desc);
+                }
+                setText(null);
+                setGraphic(box);
+            }
+        });
     }
 }
