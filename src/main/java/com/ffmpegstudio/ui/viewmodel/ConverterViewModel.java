@@ -6,15 +6,16 @@ import com.ffmpegstudio.application.port.in.TranscodeMediaUseCase;
 import com.ffmpegstudio.domain.model.AudioCodecOption;
 import com.ffmpegstudio.domain.model.ContainerFormat;
 import com.ffmpegstudio.domain.model.ConversionSettings;
+import com.ffmpegstudio.domain.model.FailureClassifier;
 import com.ffmpegstudio.domain.model.FormatUtils;
 import com.ffmpegstudio.domain.model.MediaFile;
+import com.ffmpegstudio.domain.model.OutputPathValidator;
 import com.ffmpegstudio.domain.model.PresetSpeed;
 import com.ffmpegstudio.domain.model.ProcessingJob;
 import com.ffmpegstudio.domain.model.ResolutionPreset;
 import com.ffmpegstudio.domain.model.VideoCodecOption;
 import com.ffmpegstudio.infrastructure.ffmpeg.FFmpegCommandBuilder;
 import com.ffmpegstudio.ui.util.AsyncHelper;
-import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.IntegerProperty;
@@ -34,6 +35,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.List;
+import java.util.Optional;
 
 public final class ConverterViewModel {
     private static final Logger logger = LoggerFactory.getLogger(ConverterViewModel.class);
@@ -51,10 +53,10 @@ public final class ConverterViewModel {
     private final ObjectProperty<MediaFile> currentMediaFile = new SimpleObjectProperty<>();
     private final BooleanProperty isMediaLoaded = new SimpleBooleanProperty(false);
     private final BooleanProperty isInspecting = new SimpleBooleanProperty(false);
-    private final StringProperty mediaTitle = new SimpleStringProperty("No media file selected");
+    private final StringProperty mediaTitle = new SimpleStringProperty("Nenhum arquivo selecionado");
     private final StringProperty mediaDetails = new SimpleStringProperty("");
-    private final StringProperty videoDetails = new SimpleStringProperty("Video: None");
-    private final StringProperty audioDetails = new SimpleStringProperty("Audio: None");
+    private final StringProperty videoDetails = new SimpleStringProperty("Vídeo: Nenhum");
+    private final StringProperty audioDetails = new SimpleStringProperty("Áudio: Nenhum");
 
     // Conversion settings options
     private final ObjectProperty<ContainerFormat> selectedContainer = new SimpleObjectProperty<>(ContainerFormat.MP4);
@@ -67,12 +69,15 @@ public final class ConverterViewModel {
 
     // Execution & Progress state
     private final BooleanProperty isTranscoding = new SimpleBooleanProperty(false);
+    private final BooleanProperty conversionSuccess = new SimpleBooleanProperty(false);
+    private final ObjectProperty<Path> lastOutputPath = new SimpleObjectProperty<>();
     private final DoubleProperty progressPercentage = new SimpleDoubleProperty(0.0);
     private final StringProperty progressText = new SimpleStringProperty("0.0%");
     private final StringProperty fpsText = new SimpleStringProperty("-");
     private final StringProperty speedText = new SimpleStringProperty("-");
     private final StringProperty etaText = new SimpleStringProperty("-");
-    private final StringProperty statusMessage = new SimpleStringProperty("Ready");
+    private final StringProperty statusMessage = new SimpleStringProperty("Pronto para converter");
+    private final StringProperty errorAlertMessage = new SimpleStringProperty("");
     private final StringProperty previewCommand = new SimpleStringProperty("");
     private final ObservableList<String> logLines = FXCollections.observableArrayList();
 
@@ -118,12 +123,14 @@ public final class ConverterViewModel {
 
     public void loadMediaFile(Path path) {
         if (path == null || !Files.exists(path)) {
-            statusMessage.set("Selected file does not exist.");
+            statusMessage.set("O arquivo selecionado não existe.");
             return;
         }
 
         isInspecting.set(true);
-        statusMessage.set("Inspecting " + path.getFileName() + " via FFprobe...");
+        conversionSuccess.set(false);
+        lastOutputPath.set(null);
+        statusMessage.set("Analisando " + path.getFileName() + "...");
 
         AsyncHelper.supplyAsync(
                 () -> analyzeUseCase.analyze(path),
@@ -141,14 +148,14 @@ public final class ConverterViewModel {
                     media.metadata().primaryVideoStream().ifPresentOrElse(v -> {
                         String res = FormatUtils.formatResolution(v.width(), v.height());
                         String fps = FormatUtils.formatFps(v.frameRate());
-                        videoDetails.set(String.format("Video: %s • %s • %s (%s)", v.codecName().toUpperCase(), res, fps, v.pixelFormat()));
-                    }, () -> videoDetails.set("Video: None"));
+                        videoDetails.set(String.format("Vídeo: %s • %s • %s (%s)", v.codecName().toUpperCase(), res, fps, v.pixelFormat()));
+                    }, () -> videoDetails.set("Vídeo: Nenhum"));
 
                     if (!media.metadata().audioStreams().isEmpty()) {
                         var a = media.metadata().audioStreams().get(0);
-                        audioDetails.set(String.format("Audio: %s • %d Hz • %s", a.codecName().toUpperCase(), a.sampleRate(), a.channelLayout()));
+                        audioDetails.set(String.format("Áudio: %s • %d Hz • %s", a.codecName().toUpperCase(), a.sampleRate(), a.channelLayout()));
                     } else {
-                        audioDetails.set("Audio: None");
+                        audioDetails.set("Áudio: Nenhum");
                     }
 
                     statusMessage.set("Loaded " + media.fileName());
@@ -158,7 +165,7 @@ public final class ConverterViewModel {
                 err -> {
                     isInspecting.set(false);
                     isMediaLoaded.set(false);
-                    statusMessage.set("Inspection failed: " + err.getMessage());
+                    statusMessage.set("Falha ao analisar arquivo: " + err.getMessage());
                     logger.error("Failed inspecting media", err);
                 }
         );
@@ -178,7 +185,7 @@ public final class ConverterViewModel {
 
     public final void updatePreviewCommand() {
         if (currentMediaFile.get() == null || outputPath.get().isBlank()) {
-            previewCommand.set("ffmpeg -i input.[ext] [transcoding options] output.[ext]");
+            previewCommand.set("ffmpeg -i entrada.[ext] [opções de conversão] saída.[ext]");
             return;
         }
 
@@ -193,27 +200,23 @@ public final class ConverterViewModel {
                     .toDisplayString();
             previewCommand.set(cmdStr);
         } catch (Exception e) {
-            previewCommand.set("Command generation preview unavailable: " + e.getMessage());
+            previewCommand.set("Prévia do comando indisponível: " + e.getMessage());
         }
     }
 
     public void startConversion() {
         if (currentMediaFile.get() == null) {
-            statusMessage.set("Please select an input media file first.");
+            statusMessage.set("Selecione um arquivo de origem antes de converter.");
             return;
         }
-        if (outputPath.get().isBlank()) {
-            statusMessage.set("Please specify an output file path.");
-            return;
-        }
-
         Path inPath = currentMediaFile.get().path();
-        Path outPath = Paths.get(outputPath.get());
-
-        if (inPath.toAbsolutePath().equals(outPath.toAbsolutePath())) {
-            statusMessage.set("Output path cannot be identical to input path (would overwrite original).");
+        Optional<String> pathErr = OutputPathValidator.validate(inPath, outputPath.get());
+        if (pathErr.isPresent()) {
+            statusMessage.set(pathErr.get());
             return;
         }
+
+        Path outPath = Paths.get(outputPath.get().trim());
 
         // Prepare temporary file in the same directory
         Path parent = outPath.getParent() != null ? outPath.getParent() : Paths.get(".");
@@ -229,44 +232,46 @@ public final class ConverterViewModel {
         }
 
         isTranscoding.set(true);
+        conversionSuccess.set(false);
+        lastOutputPath.set(null);
         progressPercentage.set(0.0);
         progressText.set("0.0%");
-        statusMessage.set("Transcoding started...");
+        statusMessage.set("Iniciando conversão...");
         logLines.clear();
 
-        currentHandle = transcodeUseCase.executeJob(job, updatedJob -> {
-            Platform.runLater(() -> {
-                var p = updatedJob.getProgress();
-                progressPercentage.set(p.percentage() / 100.0);
-                progressText.set(String.format(java.util.Locale.US, "%.1f%%", p.percentage()));
-                fpsText.set(p.currentFps() > 0 ? String.format(java.util.Locale.US, "%.1f", p.currentFps()) : "-");
-                speedText.set(p.speedMultiplier() > 0 ? String.format(java.util.Locale.US, "%.2fx", p.speedMultiplier()) : "-");
-                etaText.set(p.etaSeconds() >= 0 ? FormatUtils.formatDuration(java.time.Duration.ofSeconds(p.etaSeconds())) : "-");
+        currentHandle = transcodeUseCase.executeJob(job, updatedJob -> AsyncHelper.runOnUiThread(() -> {
+            var p = updatedJob.getProgress();
+            progressPercentage.set(p.percentage() / 100.0);
+            progressText.set(String.format(java.util.Locale.US, "%.1f%%", p.percentage()));
+            fpsText.set(p.currentFps() > 0 ? String.format(java.util.Locale.US, "%.1f", p.currentFps()) : "-");
+            speedText.set(p.speedMultiplier() > 0 ? String.format(java.util.Locale.US, "%.2fx", p.speedMultiplier()) : "-");
+            etaText.set(p.etaSeconds() >= 0 ? FormatUtils.formatDuration(java.time.Duration.ofSeconds(p.etaSeconds())) : "-");
 
-                // Sync latest logs
-                List<String> currentLogs = updatedJob.getLogLines();
-                if (currentLogs.size() > logLines.size()) {
-                    logLines.addAll(currentLogs.subList(logLines.size(), currentLogs.size()));
-                }
+            // Sync latest logs
+            List<String> currentLogs = updatedJob.getLogLines();
+            if (currentLogs.size() > logLines.size()) {
+                logLines.addAll(currentLogs.subList(logLines.size(), currentLogs.size()));
+            }
 
-                switch (updatedJob.getStatus()) {
-                    case COMPLETED -> {
-                        isTranscoding.set(false);
-                        statusMessage.set("Transcoding completed successfully!");
-                    }
-                    case FAILED -> {
-                        isTranscoding.set(false);
-                        statusMessage.set("Transcoding failed: " + updatedJob.getErrorMessage());
-                    }
-                    case CANCELLED -> {
-                        isTranscoding.set(false);
-                        statusMessage.set("Transcoding cancelled by user.");
-                    }
-                    case RUNNING -> statusMessage.set("Transcoding in progress...");
-                    case PENDING -> statusMessage.set("Job queued...");
+            switch (updatedJob.getStatus()) {
+                case COMPLETED -> {
+                    isTranscoding.set(false);
+                    lastOutputPath.set(outPath);
+                    conversionSuccess.set(true);
+                    statusMessage.set("Conversão concluída com sucesso!");
                 }
-            });
-        });
+                case FAILED, INTERRUPTED -> {
+                    isTranscoding.set(false);
+                    statusMessage.set(FailureClassifier.formatUserFriendly(updatedJob.getErrorMessage()));
+                }
+                case CANCELLED -> {
+                    isTranscoding.set(false);
+                    statusMessage.set("Conversão cancelada pelo usuário.");
+                }
+                case RUNNING -> statusMessage.set("Convertendo arquivo...");
+                case PENDING -> statusMessage.set("Aguardando início...");
+            }
+        }));
     }
 
     public void applyPreset(com.ffmpegstudio.domain.model.ConversionPreset preset) {
@@ -276,7 +281,9 @@ public final class ConverterViewModel {
         if (s.videoCodec() != null) selectedVideoCodec.set(s.videoCodec());
         if (s.audioCodec() != null) selectedAudioCodec.set(s.audioCodec());
         if (s.speedPreset() != null) selectedPreset.set(s.speedPreset());
-        crfValue.set(s.crf());
+        if (s.crf() != null) {
+            crfValue.set(s.crf());
+        }
         if (s.resolution() != null) selectedResolution.set(s.resolution());
         statusMessage.set("Preset aplicado: " + preset.name());
     }
@@ -292,7 +299,13 @@ public final class ConverterViewModel {
         }
 
         Path inPath = currentMediaFile.get().path();
-        Path outPath = Paths.get(outputPath.get().isBlank() ? inPath.toString() + ".out.mp4" : outputPath.get());
+        Optional<String> pathErr = OutputPathValidator.validate(inPath, outputPath.get());
+        if (pathErr.isPresent()) {
+            statusMessage.set(pathErr.get());
+            return;
+        }
+
+        Path outPath = Paths.get(outputPath.get().trim());
         ConversionSettings settings = buildCurrentSettings();
         ProcessingJob job = ProcessingJob.create(
                 new com.ffmpegstudio.domain.model.TranscodeOperation(settings),
@@ -301,8 +314,18 @@ public final class ConverterViewModel {
                 currentMediaFile.get().metadata()
         );
 
-        queueUseCase.addJob(job);
-        statusMessage.set("Tarefa de conversão adicionada à fila com sucesso!");
+        try {
+            queueUseCase.addJob(job);
+            statusMessage.set("Adicionado à fila: " + outPath.getFileName() + ". Abra a aba Fila para iniciar o processamento.");
+        } catch (IllegalArgumentException ex) {
+            statusMessage.set(ex.getMessage());
+            raiseErrorAlert(ex.getMessage());
+        }
+    }
+
+    private void raiseErrorAlert(String message) {
+        errorAlertMessage.set("");
+        errorAlertMessage.set(message != null ? message : "");
     }
 
     public ObservableList<com.ffmpegstudio.domain.model.ConversionPreset> getAvailablePresets() {
@@ -311,7 +334,7 @@ public final class ConverterViewModel {
 
     public void cancelConversion() {
         if (currentHandle != null && currentHandle.isRunning()) {
-            statusMessage.set("Cancelling transcoding...");
+            statusMessage.set("Cancelando conversão...");
             currentHandle.cancel();
         }
     }
@@ -354,12 +377,15 @@ public final class ConverterViewModel {
     public StringProperty outputPathProperty() { return outputPath; }
 
     public BooleanProperty isTranscodingProperty() { return isTranscoding; }
+    public BooleanProperty conversionSuccessProperty() { return conversionSuccess; }
+    public ObjectProperty<Path> lastOutputPathProperty() { return lastOutputPath; }
     public DoubleProperty progressPercentageProperty() { return progressPercentage; }
     public StringProperty progressTextProperty() { return progressText; }
     public StringProperty fpsTextProperty() { return fpsText; }
     public StringProperty speedTextProperty() { return speedText; }
     public StringProperty etaTextProperty() { return etaText; }
     public StringProperty statusMessageProperty() { return statusMessage; }
+    public StringProperty errorAlertMessageProperty() { return errorAlertMessage; }
     public StringProperty previewCommandProperty() { return previewCommand; }
     public ObservableList<String> getLogLines() { return logLines; }
 }

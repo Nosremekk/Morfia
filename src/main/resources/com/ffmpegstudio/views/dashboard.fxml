@@ -1,88 +1,184 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
-<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ProgressIndicator?>
 <?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
+<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
 <ScrollPane fitToWidth="true"
-            style="-fx-background-color: transparent; -fx-background: transparent;"
+            styleClass="content-area"
             xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.ffmpegstudio.ui.controller.DashboardController">
 
-    <VBox spacing="24">
+    <VBox spacing="20">
         <!-- Header -->
         <HBox alignment="CENTER_LEFT" styleClass="view-header">
             <VBox spacing="4">
-                <Label text="Dashboard" styleClass="view-title"/>
-                <Label text="Overview of local FFmpeg capabilities and quick batch import" styleClass="view-subtitle"/>
+                <Label text="Início" styleClass="view-title"/>
+                <Label text="O que você deseja fazer com seus vídeos e áudios hoje?" styleClass="view-subtitle"/>
             </VBox>
             <Region HBox.hgrow="ALWAYS"/>
             <HBox spacing="10" alignment="CENTER_RIGHT">
                 <ProgressIndicator fx:id="loadingSpinner" prefWidth="20" prefHeight="20"/>
-                <Button fx:id="btnRefresh" text="Refresh Engine" onAction="#refresh" styleClass="button-outline"/>
-                <Button fx:id="btnOpenSettings" text="Settings" onAction="#onOpenSettings" styleClass="button"/>
+                <Label fx:id="lblReadyBadge" text="Motor pronto" styleClass="badge, badge-success" visible="false" managed="false"/>
+                <Button fx:id="btnRefresh" text="Atualizar" onAction="#refresh" styleClass="button-outline"/>
+                <Button fx:id="btnOpenSettings" text="Configurações" onAction="#onOpenSettings" styleClass="button"/>
             </HBox>
         </HBox>
 
         <!-- Body -->
-        <VBox spacing="20" styleClass="view-body">
+        <VBox spacing="22" styleClass="view-body">
 
-            <!-- System Readiness Banner -->
-            <VBox fx:id="bannerContainer" styleClass="banner, banner-ready" spacing="6">
-                <HBox alignment="CENTER_LEFT" spacing="12">
+            <!-- Compact Status Banner (shown only when FFmpeg is missing or errored) -->
+            <VBox fx:id="bannerContainer" styleClass="banner, banner-warning" spacing="6">
+                <HBox alignment="CENTER_LEFT" spacing="14">
                     <VBox spacing="2" HBox.hgrow="ALWAYS">
-                        <Label fx:id="lblBannerTitle" text="FFmpeg Engine Ready" styleClass="card-title"/>
-                        <Label fx:id="lblBannerSubtitle" text="Inspecting system capabilities..." styleClass="card-subtitle"/>
+                        <Label fx:id="lblBannerTitle" text="Verificando FFmpeg..." styleClass="card-title"/>
+                        <Label fx:id="lblBannerSubtitle" text="Aguarde enquanto verificamos o motor local..." styleClass="card-subtitle" wrapText="true"/>
                     </VBox>
+                    <Button fx:id="btnOpenSetupWizard"
+                            text="Abrir Assistente FFmpeg"
+                            styleClass="button-primary"
+                            onAction="#onOpenSetupWizard"/>
                 </HBox>
             </VBox>
 
-            <!-- Stats Overview Cards -->
-            <HBox fx:id="statsBox" spacing="16">
-                <!-- Video Encoders -->
-                <VBox styleClass="card" spacing="8" HBox.hgrow="ALWAYS">
-                    <Label text="VIDEO ENCODERS" styleClass="card-stat-label"/>
-                    <Label fx:id="lblVideoEncoders" text="-" styleClass="card-stat-value"/>
-                    <Label text="Available for transcoding" styleClass="text-muted"/>
-                </VBox>
-
-                <!-- Audio Encoders -->
-                <VBox styleClass="card" spacing="8" HBox.hgrow="ALWAYS">
-                    <Label text="AUDIO ENCODERS" styleClass="card-stat-label"/>
-                    <Label fx:id="lblAudioEncoders" text="-" styleClass="card-stat-value"/>
-                    <Label text="Supported audio codecs" styleClass="text-muted"/>
-                </VBox>
-
-                <!-- Hardware Accels -->
-                <VBox styleClass="card" spacing="8" HBox.hgrow="ALWAYS">
-                    <Label text="HW ACCELERATION" styleClass="card-stat-label"/>
-                    <Label fx:id="lblHwAccels" text="-" styleClass="card-stat-value"/>
-                    <Label fx:id="lblHwList" text="Inspecting..." styleClass="text-muted" wrapText="true"/>
-                </VBox>
-
-                <!-- Filters -->
-                <VBox styleClass="card" spacing="8" HBox.hgrow="ALWAYS">
-                    <Label text="AV FILTERS" styleClass="card-stat-label"/>
-                    <Label fx:id="lblFilters" text="-" styleClass="card-stat-value"/>
-                    <Label text="Video/audio transform filters" styleClass="text-muted"/>
-                </VBox>
-            </HBox>
-
-            <!-- Media Import Drop Zone -->
+            <!-- Primary Media Drop Zone -->
             <VBox fx:id="dropZone" styleClass="dropzone" spacing="12">
                 <VBox alignment="CENTER" spacing="4">
-                    <Label text="Drop media files here to start" styleClass="dropzone-title"/>
-                    <Label text="Supports MP4, MKV, WebM, MOV, MP3, FLAC, WAV, GIF, and all FFmpeg formats" styleClass="dropzone-subtitle"/>
+                    <Label text="Arraste um vídeo ou áudio aqui para começar" styleClass="dropzone-title"/>
+                    <Label text="Compatível com MP4, MKV, MOV, WebM, MP3, WAV, FLAC, GIF e todos os formatos suportados" styleClass="dropzone-subtitle" wrapText="true"/>
                 </VBox>
                 <HBox alignment="CENTER">
-                    <Button fx:id="btnBrowseFiles" text="Browse Files..." styleClass="button-primary" onAction="#onBrowseFiles"/>
+                    <Button fx:id="btnBrowseFiles" text="Selecionar Arquivo..." styleClass="button-primary" onAction="#onBrowseFiles"/>
                 </HBox>
+            </VBox>
+
+            <!-- Quick Actions Grid (2 columns x 3 rows) -->
+            <VBox spacing="12">
+                <Label text="Ações Rápidas" styleClass="section-title"/>
+
+                <GridPane fx:id="quickActionsGrid" hgap="14" vgap="14">
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="50.0" hgrow="ALWAYS"/>
+                        <ColumnConstraints percentWidth="50.0" hgrow="ALWAYS"/>
+                    </columnConstraints>
+
+                    <!-- 1. Converter Vídeo ou Áudio -->
+                    <VBox fx:id="cardQuickConverter"
+                          styleClass="card"
+                          spacing="10"
+                          onMouseClicked="#onQuickConverter"
+                          GridPane.columnIndex="0"
+                          GridPane.rowIndex="0">
+                        <HBox fx:id="hdrQuickConverter" alignment="CENTER_LEFT" spacing="10">
+                            <Label text="Converter Vídeo ou Áudio" styleClass="card-title"/>
+                        </HBox>
+                        <Label text="Mude o formato para MP4, MKV, WebM, MP3 ou WAV em poucos cliques."
+                               styleClass="text-secondary"
+                               wrapText="true"/>
+                        <HBox alignment="CENTER_LEFT">
+                            <Button text="Abrir Conversor" styleClass="button-outline, button-sm" onAction="#onQuickConverter"/>
+                        </HBox>
+                    </VBox>
+
+                    <!-- 2. Reduzir Tamanho -->
+                    <VBox fx:id="cardQuickCompression"
+                          styleClass="card"
+                          spacing="10"
+                          onMouseClicked="#onQuickCompression"
+                          GridPane.columnIndex="1"
+                          GridPane.rowIndex="0">
+                        <HBox fx:id="hdrQuickCompression" alignment="CENTER_LEFT" spacing="10">
+                            <Label text="Reduzir Tamanho" styleClass="card-title"/>
+                        </HBox>
+                        <Label text="Diminua o peso do vídeo para enviar no WhatsApp, Discord ou poupar espaço."
+                               styleClass="text-secondary"
+                               wrapText="true"/>
+                        <HBox alignment="CENTER_LEFT">
+                            <Button text="Comprimir Vídeo" styleClass="button-outline, button-sm" onAction="#onQuickCompression"/>
+                        </HBox>
+                    </VBox>
+
+                    <!-- 3. Cortar, Extrair Áudio ou GIF -->
+                    <VBox fx:id="cardQuickTools"
+                          styleClass="card"
+                          spacing="10"
+                          onMouseClicked="#onQuickTools"
+                          GridPane.columnIndex="0"
+                          GridPane.rowIndex="1">
+                        <HBox fx:id="hdrQuickTools" alignment="CENTER_LEFT" spacing="10">
+                            <Label text="Cortar, Extrair Áudio ou GIF" styleClass="card-title"/>
+                        </HBox>
+                        <Label text="Recorte trechos exatos, extraia o áudio em MP3 ou crie GIFs animados."
+                               styleClass="text-secondary"
+                               wrapText="true"/>
+                        <HBox alignment="CENTER_LEFT">
+                            <Button text="Abrir Ferramentas" styleClass="button-outline, button-sm" onAction="#onQuickTools"/>
+                        </HBox>
+                    </VBox>
+
+                    <!-- 4. Juntar Vídeos -->
+                    <VBox fx:id="cardQuickConcat"
+                          styleClass="card"
+                          spacing="10"
+                          onMouseClicked="#onQuickConcat"
+                          GridPane.columnIndex="1"
+                          GridPane.rowIndex="1">
+                        <HBox fx:id="hdrQuickConcat" alignment="CENTER_LEFT" spacing="10">
+                            <Label text="Juntar Vídeos" styleClass="card-title"/>
+                        </HBox>
+                        <Label text="Combine vários clipes em sequência em um único arquivo contínuo."
+                               styleClass="text-secondary"
+                               wrapText="true"/>
+                        <HBox alignment="CENTER_LEFT">
+                            <Button text="Juntar Arquivos" styleClass="button-outline, button-sm" onAction="#onQuickConcat"/>
+                        </HBox>
+                    </VBox>
+
+                    <!-- 5. Filtros & Ajustes Visuais -->
+                    <VBox fx:id="cardQuickFilters"
+                          styleClass="card"
+                          spacing="10"
+                          onMouseClicked="#onQuickFilters"
+                          GridPane.columnIndex="0"
+                          GridPane.rowIndex="2">
+                        <HBox fx:id="hdrQuickFilters" alignment="CENTER_LEFT" spacing="10">
+                            <Label text="Filtros &amp; Ajustes Visuais" styleClass="card-title"/>
+                        </HBox>
+                        <Label text="Gire, recorte a tela, ajuste cores, nitidez ou a velocidade do vídeo."
+                               styleClass="text-secondary"
+                               wrapText="true"/>
+                        <HBox alignment="CENTER_LEFT">
+                            <Button text="Abrir Filtros" styleClass="button-outline, button-sm" onAction="#onQuickFilters"/>
+                        </HBox>
+                    </VBox>
+
+                    <!-- 6. Legendas, Faixas & Informações -->
+                    <VBox fx:id="cardQuickSubtitles"
+                          styleClass="card"
+                          spacing="10"
+                          onMouseClicked="#onQuickSubtitlesCardClicked"
+                          GridPane.columnIndex="1"
+                          GridPane.rowIndex="2">
+                        <HBox fx:id="hdrQuickSubtitles" alignment="CENTER_LEFT" spacing="10">
+                            <Label text="Legendas, Faixas &amp; Informações" styleClass="card-title"/>
+                        </HBox>
+                        <Label text="Adicione ou fixe legendas e gerencie faixas de áudio e metadados."
+                               styleClass="text-secondary"
+                               wrapText="true"/>
+                        <HBox alignment="CENTER_LEFT" spacing="8">
+                            <Button text="Legendas" styleClass="button-outline, button-sm" onAction="#onQuickSubtitles"/>
+                            <Button text="Faixas &amp; Info" styleClass="button-outline, button-sm" onAction="#onQuickStreams"/>
+                        </HBox>
+                    </VBox>
+                </GridPane>
             </VBox>
 
         </VBox>

@@ -5,8 +5,11 @@ import com.ffmpegstudio.domain.model.SubtitleFormat;
 import com.ffmpegstudio.domain.model.SubtitleOperation.SubtitleAction;
 import com.ffmpegstudio.domain.model.SubtitleStream;
 import com.ffmpegstudio.ui.AppContext;
+import com.ffmpegstudio.ui.component.UiComponents;
 import com.ffmpegstudio.ui.viewmodel.SubtitlesViewModel;
 import javafx.fxml.FXML;
+import javafx.scene.Node;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -15,7 +18,10 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
+import javafx.util.StringConverter;
 
 import java.io.File;
 
@@ -25,12 +31,22 @@ public class SubtitlesController {
     @FXML private Label lblSubCount;
     @FXML private ListView<SubtitleStream> lvSubtitles;
     @FXML private ComboBox<SubtitleAction> cmbAction;
+    @FXML private VBox boxFormat;
     @FXML private ComboBox<SubtitleFormat> cmbFormat;
+    @FXML private VBox boxContainer;
     @FXML private ComboBox<ContainerFormat> cmbContainer;
+    @FXML private Label lblActionHint;
+    @FXML private VBox boxExternalSub;
+    @FXML private Label lblExternalSub;
     @FXML private TextField txtExternalSub;
+    @FXML private HBox boxMetadataRow;
+    @FXML private VBox boxLanguage;
     @FXML private TextField txtLanguage;
+    @FXML private VBox boxTitle;
     @FXML private TextField txtTitle;
+    @FXML private VBox boxOffset;
     @FXML private TextField txtOffset;
+    @FXML private HBox boxFlags;
     @FXML private CheckBox chkDefault;
     @FXML private CheckBox chkForced;
     @FXML private TextField txtOutputPath;
@@ -63,7 +79,27 @@ public class SubtitlesController {
         );
 
         cmbAction.getItems().setAll(SubtitleAction.values());
+        cmbAction.setConverter(new StringConverter<>() {
+            @Override
+            public String toString(SubtitleAction action) {
+                if (action == null) return "";
+                return switch (action) {
+                    case EXTRACT -> "Extrair legenda para arquivo separado";
+                    case EMBED_SOFT -> "Adicionar faixa selecionável (sem recodificar)";
+                    case BURN_IN -> "Fixar legenda permanentemente no vídeo";
+                    case REMOVE -> "Remover faixa de legenda do vídeo";
+                    case UPDATE_METADATA -> "Editar idioma, título e opções da faixa";
+                };
+            }
+
+            @Override
+            public SubtitleAction fromString(String string) {
+                return cmbAction.getValue();
+            }
+        });
         cmbAction.valueProperty().bindBidirectional(viewModel.selectedActionProperty());
+        cmbAction.valueProperty().addListener((obs, o, action) -> updateActionFields(action));
+        updateActionFields(cmbAction.getValue());
 
         cmbFormat.getItems().setAll(SubtitleFormat.values());
         cmbFormat.valueProperty().bindBidirectional(viewModel.targetFormatProperty());
@@ -89,13 +125,30 @@ public class SubtitlesController {
             }
         });
 
+        btnExecute.disableProperty().bind(viewModel.isProcessingProperty().or(viewModel.currentMediaProperty().isNull()));
+        btnQueue.disableProperty().bind(viewModel.isProcessingProperty().or(viewModel.currentMediaProperty().isNull()));
+
         viewModel.isProcessingProperty().addListener((obs, o, proc) -> {
             btnCancel.setVisible(proc);
             btnCancel.setManaged(proc);
-            btnExecute.setDisable(proc);
-            btnQueue.setDisable(proc);
         });
 
+        viewModel.errorAlertMessageProperty().addListener((obs, oldV, newV) -> {
+            if (newV != null && !newV.isBlank()
+                    && lvSubtitles.getScene() != null
+                    && lvSubtitles.getScene().getWindow() != null
+                    && lvSubtitles.getScene().getWindow().isShowing()) {
+                Alert alert = new Alert(Alert.AlertType.WARNING);
+                alert.setTitle("Aviso da Fila");
+                alert.setHeaderText("Não foi possível adicionar à fila");
+                alert.setContentText(newV);
+                alert.showAndWait();
+            }
+        });
+
+        lvSubtitles.setPlaceholder(UiComponents.createEmptyState(
+                "Nenhuma faixa de legenda encontrada",
+                "Carregue um vídeo para listar faixas embutidas ou adicione um arquivo de legenda externo."));
         lvSubtitles.setItems(viewModel.getSubtitleStreams());
         lvSubtitles.setCellFactory(param -> new ListCell<>() {
             @Override
@@ -124,6 +177,60 @@ public class SubtitlesController {
                 viewModel.forcedFlagProperty().set(sel.isForced());
             }
         });
+    }
+
+    private void setNodeVisible(Node node, boolean visible) {
+        if (node != null) {
+            node.setVisible(visible);
+            node.setManaged(visible);
+        }
+    }
+
+    private void updateActionFields(SubtitleAction action) {
+        SubtitleAction effective = action != null ? action : SubtitleAction.EMBED_SOFT;
+
+        boolean showFormat = effective == SubtitleAction.EXTRACT;
+        boolean showContainer = effective != SubtitleAction.EXTRACT;
+        boolean showExternalSub = effective == SubtitleAction.EMBED_SOFT || effective == SubtitleAction.BURN_IN;
+        boolean showLangTitle = effective == SubtitleAction.EMBED_SOFT || effective == SubtitleAction.UPDATE_METADATA;
+        boolean showOffset = effective == SubtitleAction.EMBED_SOFT;
+        boolean showMetadataRow = showLangTitle || showOffset;
+        boolean showFlags = effective == SubtitleAction.EMBED_SOFT || effective == SubtitleAction.UPDATE_METADATA;
+
+        setNodeVisible(boxFormat, showFormat);
+        setNodeVisible(boxContainer, showContainer);
+        setNodeVisible(boxExternalSub, showExternalSub);
+        setNodeVisible(boxMetadataRow, showMetadataRow);
+        setNodeVisible(boxLanguage, showLangTitle);
+        setNodeVisible(boxTitle, showLangTitle);
+        setNodeVisible(boxOffset, showOffset);
+        setNodeVisible(boxFlags, showFlags);
+
+        if (lblExternalSub != null) {
+            lblExternalSub.setText(effective == SubtitleAction.BURN_IN
+                    ? "Arquivo de Legenda Externa (opcional — deixe em branco para usar a faixa selecionada acima)"
+                    : "Arquivo de Legenda Externa (.srt, .ass, .vtt)");
+        }
+
+        if (lblActionHint != null) {
+            lblActionHint.setText(switch (effective) {
+                case EXTRACT -> "Salva a faixa de legenda selecionada acima em um arquivo de texto separado.";
+                case EMBED_SOFT -> "Adiciona a legenda como faixa selecionável no player, mantendo o vídeo original sem recodificar.";
+                case BURN_IN -> "Grava o texto da legenda diretamente na imagem do vídeo (requer recodificação e não pode ser desativada depois).";
+                case REMOVE -> "Remove a faixa de legenda selecionada acima sem alterar a qualidade de vídeo ou áudio.";
+                case UPDATE_METADATA -> "Atualiza idioma, nome e opções de reprodução da faixa selecionada acima sem recodificar.";
+            });
+        }
+
+        if (btnExecute != null) {
+            btnExecute.setText(switch (effective) {
+                case EXTRACT -> "Extrair Legenda";
+                case EMBED_SOFT -> "Adicionar Legenda";
+                case BURN_IN -> "Fixar Legenda";
+                case REMOVE -> "Remover Legenda";
+                case UPDATE_METADATA -> "Salvar Alterações";
+            });
+        }
     }
 
     @FXML

@@ -7,6 +7,7 @@
 <?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.TitledPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
@@ -18,8 +19,8 @@
 
     <VBox spacing="16">
         <VBox styleClass="view-header" spacing="4">
-            <Label text="Concatenação de Mídias" styleClass="view-title"/>
-            <Label text="Una múltiplos vídeos ou arquivos de áudio em sequência via Stream Copy ou normalização automática."
+            <Label text="Juntar Vídeos" styleClass="view-title"/>
+            <Label text="Una vários vídeos ou áudios em um único arquivo na ordem desejada."
                    styleClass="view-subtitle"/>
         </VBox>
 
@@ -28,40 +29,46 @@
             <!-- Clips List & Drag-and-Drop -->
             <VBox fx:id="clipsCard" styleClass="card" spacing="12">
                 <HBox alignment="CENTER_LEFT" spacing="10">
-                    <Label text="Clipes na Sequência" styleClass="card-title"/>
+                    <Label text="Vídeos na Sequência" styleClass="card-title"/>
                     <Label fx:id="lblTotalDuration" text="00:00:00" styleClass="badge, badge-info"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Button text="Adicionar Clipes..." onAction="#handleAddClips" styleClass="button-primary"/>
+                    <Button text="Adicionar Vídeos..." onAction="#handleAddClips" styleClass="button-primary"/>
                     <Button text="Limpar" onAction="#handleClearClips" styleClass="button-outline"/>
                 </HBox>
-                <Label text="Arraste e solte arquivos aqui para adicioná-los à sequência." styleClass="text-muted"/>
+                <Label text="Arraste e solte arquivos aqui para adicioná-los na ordem em que serão unidos." styleClass="text-muted"/>
                 <ListView fx:id="lvClips" prefHeight="240" styleClass="list-view"/>
             </VBox>
 
-            <!-- Strategy & Output Settings -->
+            <!-- Smart Compatibility Banner & Output -->
             <VBox styleClass="card" spacing="14">
-                <Label text="Estratégia e Destino" styleClass="card-title"/>
-                <HBox spacing="16">
-                    <VBox spacing="6" HBox.hgrow="ALWAYS">
-                        <Label text="Modo de Concatenação:" styleClass="text-secondary"/>
-                        <ComboBox fx:id="cmbMode" maxWidth="Infinity"/>
-                    </VBox>
-                    <VBox spacing="6" prefWidth="150">
-                        <Label text="Contêiner:" styleClass="text-secondary"/>
-                        <ComboBox fx:id="cmbContainer" maxWidth="Infinity"/>
-                    </VBox>
-                    <VBox spacing="6" prefWidth="200">
-                        <Label text="Resolução Alvo (Compatível):" styleClass="text-secondary"/>
-                        <ComboBox fx:id="cmbResolution" maxWidth="Infinity"/>
-                    </VBox>
-                </HBox>
+                <Label text="Modo de União e Destino" styleClass="card-title"/>
 
                 <VBox fx:id="compatBox" styleClass="callout, callout-info" spacing="4">
-                    <Label fx:id="lblCompatibility" text="Adicione 2 ou mais clipes." styleClass="text-secondary" wrapText="true"/>
+                    <Label fx:id="lblCompatibilityInfo" text="Adicione 2 ou mais vídeos para juntar." styleClass="callout-title" wrapText="true"/>
                 </VBox>
 
+                <TitledPane text="Opções Avançadas" expanded="false" styleClass="titled-pane">
+                    <VBox spacing="12">
+                        <HBox spacing="16">
+                            <VBox spacing="6" HBox.hgrow="ALWAYS">
+                                <Label text="Modo de União" styleClass="field-label"/>
+                                <ComboBox fx:id="cmbMode" maxWidth="Infinity"/>
+                            </VBox>
+                            <VBox spacing="6" prefWidth="150">
+                                <Label text="Formato do Arquivo" styleClass="field-label"/>
+                                <ComboBox fx:id="cmbContainer" maxWidth="Infinity"/>
+                            </VBox>
+                            <VBox spacing="6" prefWidth="210">
+                                <Label text="Resolução Alvo (ao ajustar)" styleClass="field-label"/>
+                                <ComboBox fx:id="cmbResolution" maxWidth="Infinity"/>
+                            </VBox>
+                        </HBox>
+                        <Label fx:id="lblCompatibility" text="" styleClass="text-secondary" wrapText="true"/>
+                    </VBox>
+                </TitledPane>
+
                 <HBox spacing="10" alignment="CENTER_LEFT">
-                    <Label text="Destino:" styleClass="text-secondary"/>
+                    <Label text="Destino:" styleClass="field-label"/>
                     <TextField fx:id="txtOutputPath" HBox.hgrow="ALWAYS" promptText="Caminho do arquivo final..."/>
                     <Button text="Alterar..." onAction="#handleBrowseOutput" styleClass="button-outline"/>
                 </HBox>
@@ -75,7 +82,7 @@
                     <Region HBox.hgrow="ALWAYS"/>
                     <Button fx:id="btnCancel" text="Cancelar" onAction="#handleCancel" styleClass="button-danger" visible="false" managed="false"/>
                     <Button fx:id="btnQueue" text="Adicionar à Fila" onAction="#handleAddToQueue" styleClass="button-outline"/>
-                    <Button fx:id="btnExecute" text="Concatenar Agora" onAction="#handleExecute" styleClass="button-primary"/>
+                    <Button fx:id="btnExecute" text="Juntar Vídeos" onAction="#handleExecute" styleClass="button-primary"/>
                 </HBox>
             </VBox>
 

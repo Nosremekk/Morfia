@@ -12,16 +12,17 @@ import com.ffmpegstudio.domain.model.ConversionSettings;
 import com.ffmpegstudio.domain.model.ExtractFramesOperation;
 import com.ffmpegstudio.domain.model.ExtractFramesOperation.ImageFormat;
 import com.ffmpegstudio.domain.model.FFmpegCapabilities;
+import com.ffmpegstudio.domain.model.FailureClassifier;
 import com.ffmpegstudio.domain.model.FormatUtils;
 import com.ffmpegstudio.domain.model.GenerateGifOperation;
 import com.ffmpegstudio.domain.model.JobStatus;
 import com.ffmpegstudio.domain.model.MediaFile;
 import com.ffmpegstudio.domain.model.MediaOperation;
+import com.ffmpegstudio.domain.model.OutputPathValidator;
 import com.ffmpegstudio.domain.model.ProcessingJob;
 import com.ffmpegstudio.domain.model.ProcessingProgress;
 import com.ffmpegstudio.domain.model.TrimOperation;
 import com.ffmpegstudio.ui.util.AsyncHelper;
-import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.IntegerProperty;
@@ -42,6 +43,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 public final class ToolsViewModel {
     private static final Logger logger = LoggerFactory.getLogger(ToolsViewModel.class);
@@ -56,6 +58,7 @@ public final class ToolsViewModel {
     private final ObjectProperty<Path> sourceFilePath = new SimpleObjectProperty<>();
     private final ObjectProperty<MediaFile> currentMediaFile = new SimpleObjectProperty<>();
     private final StringProperty statusMessage = new SimpleStringProperty("Selecione um arquivo de mídia.");
+    private final StringProperty errorAlertMessage = new SimpleStringProperty("");
     private final BooleanProperty isProcessing = new SimpleBooleanProperty(false);
     private final DoubleProperty progressPercentage = new SimpleDoubleProperty(0.0);
     private final StringProperty commandPreview = new SimpleStringProperty("");
@@ -71,6 +74,7 @@ public final class ToolsViewModel {
     private final ObjectProperty<Integer> audioSampleRate = new SimpleObjectProperty<>(null); // null = keep
     private final ObservableList<String> audioTracksList = FXCollections.observableArrayList();
     private final ObjectProperty<Integer> selectedAudioTrackIndex = new SimpleObjectProperty<>(null);
+    private final BooleanProperty hasAudioTracks = new SimpleBooleanProperty(false);
 
     // Video Trim Properties
     private final StringProperty trimStartTime = new SimpleStringProperty("00:00:00");
@@ -131,6 +135,7 @@ public final class ToolsViewModel {
             if (streams.isEmpty()) {
                 audioTracksList.add("Nenhuma faixa de áudio encontrada");
                 selectedAudioTrackIndex.set(null);
+                hasAudioTracks.set(false);
             } else {
                 for (int i = 0; i < streams.size(); i++) {
                     AudioStream s = streams.get(i);
@@ -138,7 +143,11 @@ public final class ToolsViewModel {
                     audioTracksList.add(String.format("Faixa #%d: %s (%d canais)%s", i + 1, s.codecName(), s.channels(), lang));
                 }
                 selectedAudioTrackIndex.set(0);
+                hasAudioTracks.set(true);
             }
+        } else {
+            hasAudioTracks.set(false);
+            selectedAudioTrackIndex.set(null);
         }
     }
 
@@ -153,8 +162,14 @@ public final class ToolsViewModel {
     }
 
     public void updateTrimDuration() {
-        Duration start = parseTimestamp(trimStartTime.get());
-        Duration end = parseTimestamp(trimEndTime.get());
+        Optional<Duration> startOpt = tryParseTimestamp(trimStartTime.get());
+        Optional<Duration> endOpt = tryParseTimestamp(trimEndTime.get());
+        if (startOpt.isEmpty() || endOpt.isEmpty()) {
+            trimDurationText.set("Timestamp inválido");
+            return;
+        }
+        Duration start = startOpt.get();
+        Duration end = endOpt.get();
         if (end.compareTo(start) > 0) {
             trimDurationText.set(FormatUtils.formatDuration(end.minus(start)));
         } else {
@@ -162,25 +177,45 @@ public final class ToolsViewModel {
         }
     }
 
-    private Duration parseTimestamp(String text) {
-        if (text == null || text.isBlank()) return Duration.ZERO;
-        try {
-            String[] parts = text.trim().split(":");
-            if (parts.length == 3) {
-                long h = Long.parseLong(parts[0]);
-                long m = Long.parseLong(parts[1]);
-                double s = Double.parseDouble(parts[2]);
-                return Duration.ofMillis((long) ((h * 3600 + m * 60 + s) * 1000));
-            } else if (parts.length == 2) {
-                long m = Long.parseLong(parts[0]);
-                double s = Double.parseDouble(parts[1]);
-                return Duration.ofMillis((long) ((m * 60 + s) * 1000));
-            } else if (parts.length == 1) {
-                double s = Double.parseDouble(parts[0]);
-                return Duration.ofMillis((long) (s * 1000));
+    public static Optional<Duration> tryParseTimestamp(String text) {
+        if (text == null || text.isBlank()) return Optional.empty();
+        String trimmed = text.trim();
+        String[] parts = trimmed.split(":", -1);
+        if (parts.length < 1 || parts.length > 3) return Optional.empty();
+        for (String part : parts) {
+            String p = part.trim();
+            if (p.isEmpty() || p.startsWith("-") || p.startsWith("+")) {
+                return Optional.empty();
             }
-        } catch (Exception ignored) {}
-        return Duration.ZERO;
+        }
+        try {
+            long h = 0;
+            long m = 0;
+            double s;
+            if (parts.length == 3) {
+                h = Long.parseLong(parts[0].trim());
+                m = Long.parseLong(parts[1].trim());
+                s = Double.parseDouble(parts[2].trim().replace(",", "."));
+                if (h < 0 || m < 0 || m >= 60 || !Double.isFinite(s) || s < 0.0 || s >= 60.0) {
+                    return Optional.empty();
+                }
+            } else if (parts.length == 2) {
+                m = Long.parseLong(parts[0].trim());
+                s = Double.parseDouble(parts[1].trim().replace(",", "."));
+                if (m < 0 || m >= 60 || !Double.isFinite(s) || s < 0.0 || s >= 60.0) {
+                    return Optional.empty();
+                }
+            } else {
+                s = Double.parseDouble(parts[0].trim().replace(",", "."));
+                if (!Double.isFinite(s) || s < 0.0) {
+                    return Optional.empty();
+                }
+            }
+            long millis = Math.round(((h * 3600.0) + (m * 60.0) + s) * 1000.0);
+            return Optional.of(Duration.ofMillis(millis));
+        } catch (NumberFormatException e) {
+            return Optional.empty();
+        }
     }
 
     // Audio Execution
@@ -199,6 +234,10 @@ public final class ToolsViewModel {
     public void executeAudioOperation() {
         Path input = sourceFilePath.get();
         if (input == null) return;
+        if (currentMediaFile.get() != null && !hasAudioTracks.get()) {
+            statusMessage.set("O arquivo selecionado não possui faixas de áudio disponíveis.");
+            return;
+        }
         AudioToolsOperation op = buildAudioOperation();
         Path output = generateOutputPath(input, "_audio." + op.format().extension());
         executeOperation(op, input, output);
@@ -207,6 +246,10 @@ public final class ToolsViewModel {
     public void addAudioToQueue() {
         Path input = sourceFilePath.get();
         if (input == null) return;
+        if (currentMediaFile.get() != null && !hasAudioTracks.get()) {
+            statusMessage.set("O arquivo selecionado não possui faixas de áudio disponíveis.");
+            return;
+        }
         AudioToolsOperation op = buildAudioOperation();
         Path output = generateOutputPath(input, "_audio." + op.format().extension());
         addOperationToQueue(op, input, output);
@@ -214,8 +257,8 @@ public final class ToolsViewModel {
 
     // Trim Execution
     public TrimOperation buildTrimOperation() {
-        Duration start = parseTimestamp(trimStartTime.get());
-        Duration end = parseTimestamp(trimEndTime.get());
+        Duration start = tryParseTimestamp(trimStartTime.get()).orElse(Duration.ZERO);
+        Duration end = tryParseTimestamp(trimEndTime.get()).orElse(Duration.ZERO);
         return new TrimOperation(
                 start,
                 end,
@@ -224,25 +267,61 @@ public final class ToolsViewModel {
         );
     }
 
+    private Path buildTrimOutputPath(Path input, boolean accurateReencode) {
+        String ext;
+        if (!accurateReencode) {
+            String fileName = input.getFileName() != null ? input.getFileName().toString() : "";
+            int dot = fileName.lastIndexOf('.');
+            ext = (dot > 0 && dot < fileName.length() - 1) ? fileName.substring(dot + 1) : "mp4";
+        } else {
+            ext = ConversionSettings.defaultMp4().container().extension();
+        }
+        return generateOutputPath(input, "_trim." + ext);
+    }
+
     public void executeTrimOperation() {
         Path input = sourceFilePath.get();
         if (input == null) return;
-        TrimOperation op = buildTrimOperation();
-        Path output = generateOutputPath(input, "_trim.mp4");
+        Optional<Duration> startOpt = tryParseTimestamp(trimStartTime.get());
+        Optional<Duration> endOpt = tryParseTimestamp(trimEndTime.get());
+        if (startOpt.isEmpty() || endOpt.isEmpty()) {
+            statusMessage.set("Timestamp de corte inválido. Use o formato hh:mm:ss, mm:ss ou segundos.");
+            return;
+        }
+        boolean accurate = trimAccurateReencode.get();
+        TrimOperation op = new TrimOperation(
+                startOpt.get(),
+                endOpt.get(),
+                accurate,
+                accurate ? ConversionSettings.defaultMp4() : null
+        );
+        Path output = buildTrimOutputPath(input, accurate);
         executeOperation(op, input, output);
     }
 
     public void addTrimToQueue() {
         Path input = sourceFilePath.get();
         if (input == null) return;
-        TrimOperation op = buildTrimOperation();
-        Path output = generateOutputPath(input, "_trim.mp4");
+        Optional<Duration> startOpt = tryParseTimestamp(trimStartTime.get());
+        Optional<Duration> endOpt = tryParseTimestamp(trimEndTime.get());
+        if (startOpt.isEmpty() || endOpt.isEmpty()) {
+            statusMessage.set("Timestamp de corte inválido. Use o formato hh:mm:ss, mm:ss ou segundos.");
+            return;
+        }
+        boolean accurate = trimAccurateReencode.get();
+        TrimOperation op = new TrimOperation(
+                startOpt.get(),
+                endOpt.get(),
+                accurate,
+                accurate ? ConversionSettings.defaultMp4() : null
+        );
+        Path output = buildTrimOutputPath(input, accurate);
         addOperationToQueue(op, input, output);
     }
 
     // GIF Execution
     public GenerateGifOperation buildGifOperation() {
-        Duration start = parseTimestamp(gifStartTime.get());
+        Duration start = tryParseTimestamp(gifStartTime.get()).orElse(Duration.ZERO);
         Duration length = Duration.ofSeconds(gifDurationSec.get());
         return new GenerateGifOperation(
                 start,
@@ -256,7 +335,18 @@ public final class ToolsViewModel {
     public void executeGifOperation() {
         Path input = sourceFilePath.get();
         if (input == null) return;
-        GenerateGifOperation op = buildGifOperation();
+        Optional<Duration> startOpt = tryParseTimestamp(gifStartTime.get());
+        if (startOpt.isEmpty()) {
+            statusMessage.set("Timestamp inicial do GIF inválido. Use o formato hh:mm:ss, mm:ss ou segundos.");
+            return;
+        }
+        GenerateGifOperation op = new GenerateGifOperation(
+                startOpt.get(),
+                Duration.ofSeconds(gifDurationSec.get()),
+                gifFps.get(),
+                gifWidth.get(),
+                gifPaletteOptimization.get()
+        );
         Path output = generateOutputPath(input, ".gif");
         executeOperation(op, input, output);
     }
@@ -264,21 +354,37 @@ public final class ToolsViewModel {
     public void addGifToQueue() {
         Path input = sourceFilePath.get();
         if (input == null) return;
-        GenerateGifOperation op = buildGifOperation();
+        Optional<Duration> startOpt = tryParseTimestamp(gifStartTime.get());
+        if (startOpt.isEmpty()) {
+            statusMessage.set("Timestamp inicial do GIF inválido. Use o formato hh:mm:ss, mm:ss ou segundos.");
+            return;
+        }
+        GenerateGifOperation op = new GenerateGifOperation(
+                startOpt.get(),
+                Duration.ofSeconds(gifDurationSec.get()),
+                gifFps.get(),
+                gifWidth.get(),
+                gifPaletteOptimization.get()
+        );
         Path output = generateOutputPath(input, ".gif");
         addOperationToQueue(op, input, output);
     }
 
     // Frame Extraction Execution
     public ExtractFramesOperation buildFrameOperation() {
-        Duration at = parseTimestamp(frameTimestamp.get());
+        Duration at = tryParseTimestamp(frameTimestamp.get()).orElse(Duration.ZERO);
         return new ExtractFramesOperation(at, frameFormat.get(), -1);
     }
 
     public void executeFrameOperation() {
         Path input = sourceFilePath.get();
         if (input == null) return;
-        ExtractFramesOperation op = buildFrameOperation();
+        Optional<Duration> atOpt = tryParseTimestamp(frameTimestamp.get());
+        if (atOpt.isEmpty()) {
+            statusMessage.set("Timestamp do frame inválido. Use o formato hh:mm:ss, mm:ss ou segundos.");
+            return;
+        }
+        ExtractFramesOperation op = new ExtractFramesOperation(atOpt.get(), frameFormat.get(), -1);
         Path output = generateOutputPath(input, "_frame." + op.format().extension());
         executeOperation(op, input, output);
     }
@@ -286,7 +392,12 @@ public final class ToolsViewModel {
     public void addFrameToQueue() {
         Path input = sourceFilePath.get();
         if (input == null) return;
-        ExtractFramesOperation op = buildFrameOperation();
+        Optional<Duration> atOpt = tryParseTimestamp(frameTimestamp.get());
+        if (atOpt.isEmpty()) {
+            statusMessage.set("Timestamp do frame inválido. Use o formato hh:mm:ss, mm:ss ou segundos.");
+            return;
+        }
+        ExtractFramesOperation op = new ExtractFramesOperation(atOpt.get(), frameFormat.get(), -1);
         Path output = generateOutputPath(input, "_frame." + op.format().extension());
         addOperationToQueue(op, input, output);
     }
@@ -302,51 +413,107 @@ public final class ToolsViewModel {
     private void executeOperation(MediaOperation op, Path input, Path output) {
         if (isProcessing.get()) return;
 
-        String ffmpegPath = settingsUseCase.getSettings().ffmpegPath();
-        FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(ffmpegPath);
-        List<String> errs = op.validate(currentMediaFile.get(), caps);
-        if (!errs.isEmpty()) {
-            statusMessage.set("Validação: " + String.join(", ", errs));
+        Optional<String> pathErr = OutputPathValidator.validate(input, output == null ? "" : output.toString());
+        if (pathErr.isPresent()) {
+            statusMessage.set(pathErr.get());
             return;
         }
 
-        ProcessingJob job = ProcessingJob.create(op, input, output, currentMediaFile.get() != null ? currentMediaFile.get().metadata() : null);
+        MediaFile media = currentMediaFile.get();
+        String ffmpegPath = settingsUseCase.getSettings().ffmpegPath();
 
         isProcessing.set(true);
         operationSuccess.set(false);
         progressPercentage.set(0.0);
-        statusMessage.set("Executando: " + op.name() + "...");
-        commandPreview.set(String.join(" ", op.buildCommand("ffmpeg", currentMediaFile.get(), output, true)));
+        statusMessage.set("Validando operação: " + op.name() + "...");
 
-        activeExecutionHandle = transcodeUseCase.executeJob(
-                job,
-                updatedJob -> Platform.runLater(() -> {
-                    ProcessingProgress p = updatedJob.getProgress();
-                    if (p != null) {
-                        progressPercentage.set(p.percentage() / 100.0);
+        AsyncHelper.supplyAsync(
+                () -> {
+                    FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(ffmpegPath);
+                    return op.validate(media, caps);
+                },
+                errs -> {
+                    if (!errs.isEmpty()) {
+                        isProcessing.set(false);
+                        statusMessage.set("Validação: " + String.join(", ", errs));
+                        return;
                     }
-                })
-        );
 
-        activeExecutionHandle.completionFuture().thenAccept(resJob -> Platform.runLater(() -> {
-            isProcessing.set(false);
-            if (resJob.getStatus() == JobStatus.COMPLETED) {
-                operationSuccess.set(true);
-                lastGeneratedOutput.set(output);
-                statusMessage.set("Sucesso! Arquivo gerado: " + output.getFileName());
-                progressPercentage.set(1.0);
-            } else if (resJob.getStatus() == JobStatus.CANCELLED) {
-                statusMessage.set("Operação cancelada pelo usuário.");
-            } else {
-                statusMessage.set("Erro: " + resJob.getErrorMessage());
-            }
-        }));
+                    ProcessingJob job = ProcessingJob.create(op, input, output, media != null ? media.metadata() : null);
+                    statusMessage.set("Executando: " + op.name() + "...");
+                    commandPreview.set(String.join(" ", op.buildCommand("ffmpeg", media, output, true)));
+
+                    activeExecutionHandle = transcodeUseCase.executeJob(
+                            job,
+                            updatedJob -> AsyncHelper.runOnUiThread(() -> {
+                                ProcessingProgress p = updatedJob.getProgress();
+                                if (p != null) {
+                                    progressPercentage.set(p.percentage() / 100.0);
+                                }
+                            })
+                    );
+
+                    activeExecutionHandle.completionFuture().thenAccept(resJob -> AsyncHelper.runOnUiThread(() -> {
+                        isProcessing.set(false);
+                        if (resJob.getStatus() == JobStatus.COMPLETED) {
+                            operationSuccess.set(true);
+                            lastGeneratedOutput.set(output);
+                            statusMessage.set("Sucesso! Arquivo gerado: " + output.getFileName());
+                            progressPercentage.set(1.0);
+                        } else if (resJob.getStatus() == JobStatus.CANCELLED) {
+                            statusMessage.set("Operação cancelada pelo usuário.");
+                        } else {
+                            statusMessage.set(FailureClassifier.formatUserFriendly(resJob.getErrorMessage()));
+                        }
+                    }));
+                },
+                err -> {
+                    isProcessing.set(false);
+                    statusMessage.set("Erro ao validar operação: " + err.getMessage());
+                    logger.error("Failed validating tools operation", err);
+                }
+        );
     }
 
     private void addOperationToQueue(MediaOperation op, Path input, Path output) {
-        ProcessingJob job = ProcessingJob.create(op, input, output, currentMediaFile.get() != null ? currentMediaFile.get().metadata() : null);
-        queueUseCase.addJob(job);
-        statusMessage.set("Operação '" + op.name() + "' adicionada à fila de processamento!");
+        Optional<String> pathErr = OutputPathValidator.validate(input, output == null ? "" : output.toString());
+        if (pathErr.isPresent()) {
+            statusMessage.set(pathErr.get());
+            return;
+        }
+
+        MediaFile media = currentMediaFile.get();
+        String ffmpegPath = settingsUseCase.getSettings().ffmpegPath();
+
+        AsyncHelper.supplyAsync(
+                () -> {
+                    FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(ffmpegPath);
+                    return op.validate(media, caps);
+                },
+                errs -> {
+                    if (!errs.isEmpty()) {
+                        statusMessage.set("Validação: " + String.join(", ", errs));
+                        return;
+                    }
+                    ProcessingJob job = ProcessingJob.create(op, input, output, media != null ? media.metadata() : null);
+                    try {
+                        queueUseCase.addJob(job);
+                        statusMessage.set("Operação '" + op.name() + "' adicionada à fila de processamento!");
+                    } catch (IllegalArgumentException ex) {
+                        statusMessage.set(ex.getMessage());
+                        raiseErrorAlert(ex.getMessage());
+                    }
+                },
+                err -> {
+                    statusMessage.set("Erro ao enfileirar operação: " + err.getMessage());
+                    logger.error("Failed validating tools operation for queue", err);
+                }
+        );
+    }
+
+    private void raiseErrorAlert(String message) {
+        errorAlertMessage.set("");
+        errorAlertMessage.set(message != null ? message : "");
     }
 
     public void cancelOperation() {
@@ -360,6 +527,7 @@ public final class ToolsViewModel {
     public ObjectProperty<Path> sourceFilePathProperty() { return sourceFilePath; }
     public ObjectProperty<MediaFile> currentMediaFileProperty() { return currentMediaFile; }
     public StringProperty statusMessageProperty() { return statusMessage; }
+    public StringProperty errorAlertMessageProperty() { return errorAlertMessage; }
     public BooleanProperty isProcessingProperty() { return isProcessing; }
     public DoubleProperty progressPercentageProperty() { return progressPercentage; }
     public StringProperty commandPreviewProperty() { return commandPreview; }
@@ -374,6 +542,7 @@ public final class ToolsViewModel {
     public ObjectProperty<Integer> audioSampleRateProperty() { return audioSampleRate; }
     public ObservableList<String> getAudioTracksList() { return audioTracksList; }
     public ObjectProperty<Integer> selectedAudioTrackIndexProperty() { return selectedAudioTrackIndex; }
+    public BooleanProperty hasAudioTracksProperty() { return hasAudioTracks; }
 
     public StringProperty trimStartTimeProperty() { return trimStartTime; }
     public StringProperty trimEndTimeProperty() { return trimEndTime; }

@@ -2,8 +2,8 @@ package com.ffmpegstudio.application.port.in;
 
 import com.ffmpegstudio.domain.model.ProcessingJob;
 
+import java.time.Duration;
 import java.util.List;
-import java.util.function.Consumer;
 
 public interface ManageQueueUseCase {
 
@@ -22,7 +22,15 @@ public interface ManageQueueUseCase {
     List<ProcessingJob> getAllJobs();
     boolean isQueueRunning();
     int getActiveJobsCount();
+
+    /**
+     * Returns normalized aggregate progress across all jobs in [0.0, 1.0].
+     */
     double getAggregateProgress();
+
+    default boolean awaitActiveCancellations(Duration timeout) {
+        return true;
+    }
 
     void addListener(QueueChangeListener listener);
     void removeListener(QueueChangeListener listener);

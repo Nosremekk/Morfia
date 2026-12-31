@@ -55,11 +55,24 @@ public class ProcessingJob {
 
     public static ProcessingJob create(MediaOperation operation, Path inputPath, Path outputPath, MediaMetadata metadata) {
         String shortId = UUID.randomUUID().toString().substring(0, 8);
+        String outFileName = outputPath.getFileName() != null ? outputPath.getFileName().toString() : "output";
         Path tempPath = outputPath.getParent() != null
-                ? outputPath.getParent().resolve(".~tmp_" + shortId + "_" + outputPath.getFileName().toString())
-                : Path.of(".~tmp_" + shortId + "_" + outputPath.getFileName().toString());
-        MediaFile mediaFile = new MediaFile(inputPath, inputPath.getFileName().toString(), 0, metadata);
-        return new ProcessingJob(inputPath, outputPath, tempPath, operation, mediaFile);
+                ? outputPath.getParent().resolve(".~tmp_" + shortId + "_" + outFileName)
+                : Path.of(".~tmp_" + shortId + "_" + outFileName);
+        String inFileName = inputPath.getFileName() != null ? inputPath.getFileName().toString() : inputPath.toString();
+        MediaFile mediaFile = new MediaFile(inputPath, inFileName, 0, metadata);
+        ProcessingJob job = new ProcessingJob(inputPath, outputPath, tempPath, operation, mediaFile);
+
+        long totalDurationMillis = 0L;
+        if (operation instanceof ConcatOperation concatOp && concatOp.totalDuration().toMillis() > 0) {
+            totalDurationMillis = concatOp.totalDuration().toMillis();
+        } else if (metadata != null && metadata.duration() != null && metadata.duration().toMillis() > 0) {
+            totalDurationMillis = metadata.duration().toMillis();
+        }
+        if (totalDurationMillis > 0) {
+            job.progress = new ProcessingProgress(0.0, 0.0, 0, 0, totalDurationMillis, 0.0, 0);
+        }
+        return job;
     }
 
     public Path getInputFile() { return inputPath; }

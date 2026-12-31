@@ -6,8 +6,9 @@ import com.ffmpegstudio.domain.model.FormatUtils;
 import com.ffmpegstudio.domain.model.MediaFile;
 import com.ffmpegstudio.ui.AppContext;
 import com.ffmpegstudio.ui.viewmodel.ToolsViewModel;
-import javafx.application.Platform;
+import javafx.beans.binding.BooleanBinding;
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -76,6 +77,14 @@ public class ToolsController {
     @FXML private Label lblStatus;
     @FXML private Button btnCancel;
     @FXML private Button btnOpenOutput;
+    @FXML private Button btnAudioQueue;
+    @FXML private Button btnAudioExecute;
+    @FXML private Button btnTrimQueue;
+    @FXML private Button btnTrimExecute;
+    @FXML private Button btnGifQueue;
+    @FXML private Button btnGifExecute;
+    @FXML private Button btnFrameQueue;
+    @FXML private Button btnFrameExecute;
 
     private ToolsViewModel viewModel;
     private MainLayoutController mainController;
@@ -169,8 +178,9 @@ public class ToolsController {
             else if (idx == 2) viewModel.audioSampleRateProperty().set(48000);
             else viewModel.audioSampleRateProperty().set(null);
         });
+        cmbAudioTracks.disableProperty().bind(viewModel.hasAudioTracksProperty().not());
         cmbAudioTracks.getSelectionModel().selectedIndexProperty().addListener((obs, oldV, newV) -> {
-            if (newV != null && newV.intValue() >= 0) {
+            if (viewModel.hasAudioTracksProperty().get() && newV != null && newV.intValue() >= 0) {
                 viewModel.selectedAudioTrackIndexProperty().set(newV.intValue());
             }
         });
@@ -193,11 +203,11 @@ public class ToolsController {
         rbTrimAccurate.selectedProperty().addListener((obs, oldV, accurate) -> {
             viewModel.trimAccurateReencodeProperty().set(Boolean.TRUE.equals(accurate));
             if (Boolean.TRUE.equals(accurate)) {
-                lblTrimExplainTitle.setText("Corte Preciso (Recodificação):");
-                lblTrimExplainDesc.setText("Recodifica frame a frame nos timestamps milissegundos exatos. Garante início e fim perfeitos.");
+                lblTrimExplainTitle.setText("Corte Exato (no segundo exato):");
+                lblTrimExplainDesc.setText("Reprocessa o trecho selecionado para garantir início e fim exatos no segundo escolhido.");
             } else {
-                lblTrimExplainTitle.setText("Corte Rápido sem Perda:");
-                lblTrimExplainDesc.setText("Executado instantaneamente sem recodificação (-c copy). O corte é alinhado ao keyframe mais próximo.");
+                lblTrimExplainTitle.setText("Corte Instantâneo (sem perda de qualidade):");
+                lblTrimExplainDesc.setText("Conclui em segundos sem reconverter o vídeo. O corte é ajustado ao quadro-chave mais próximo.");
             }
         });
 
@@ -222,6 +232,29 @@ public class ToolsController {
         txtCommandPreview.textProperty().bind(viewModel.commandPreviewProperty());
         progressBar.progressProperty().bind(viewModel.progressPercentageProperty());
         lblStatus.textProperty().bind(viewModel.statusMessageProperty());
+
+        BooleanBinding actionDisabled = viewModel.isProcessingProperty().or(viewModel.currentMediaFileProperty().isNull());
+        btnAudioQueue.disableProperty().bind(actionDisabled);
+        btnAudioExecute.disableProperty().bind(actionDisabled);
+        btnTrimQueue.disableProperty().bind(actionDisabled);
+        btnTrimExecute.disableProperty().bind(actionDisabled);
+        btnGifQueue.disableProperty().bind(actionDisabled);
+        btnGifExecute.disableProperty().bind(actionDisabled);
+        btnFrameQueue.disableProperty().bind(actionDisabled);
+        btnFrameExecute.disableProperty().bind(actionDisabled);
+
+        viewModel.errorAlertMessageProperty().addListener((obs, oldV, newV) -> {
+            if (newV != null && !newV.isBlank()
+                    && sourceBox.getScene() != null
+                    && sourceBox.getScene().getWindow() != null
+                    && sourceBox.getScene().getWindow().isShowing()) {
+                Alert alert = new Alert(Alert.AlertType.WARNING);
+                alert.setTitle("Aviso da Fila");
+                alert.setHeaderText("Não foi possível adicionar à fila");
+                alert.setContentText(newV);
+                alert.showAndWait();
+            }
+        });
 
         viewModel.isProcessingProperty().addListener((obs, oldV, processing) -> {
             progressCard.setVisible(processing || viewModel.operationSuccessProperty().get());

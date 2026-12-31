@@ -2,6 +2,8 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.ProgressIndicator?>
@@ -10,167 +12,201 @@
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TextField?>
-<?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 <?import javafx.scene.shape.Circle?>
 
 <ScrollPane fitToWidth="true"
-            style="-fx-background-color: transparent; -fx-background: transparent;"
+            styleClass="content-area"
             xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.ffmpegstudio.ui.controller.SettingsController">
 
-    <VBox spacing="24">
+    <VBox spacing="20">
         <!-- Header -->
         <HBox alignment="CENTER_LEFT" styleClass="view-header">
             <VBox spacing="4">
-                <Label text="Engine &amp; System Settings" styleClass="view-title"/>
-                <Label text="Configure local FFmpeg/FFprobe binaries, output directory and concurrency limits" styleClass="view-subtitle"/>
+                <Label text="Configurações" styleClass="view-title"/>
+                <Label text="Personalize idioma, tema, desempenho, placa de vídeo e os executáveis locais do FFmpeg." styleClass="view-subtitle"/>
             </VBox>
-            <Region HBox.hgrow="ALWAYS"/>
-            <HBox spacing="10" alignment="CENTER_RIGHT">
-                <ProgressIndicator fx:id="progressTesting" prefWidth="20" prefHeight="20"/>
-                <Button fx:id="btnAutoDetect" text="Auto-detect Paths" onAction="#onAutoDetect" styleClass="button-outline"/>
-                <Button fx:id="btnTest" text="Test Executables" onAction="#onTest" styleClass="button"/>
-            </HBox>
         </HBox>
 
         <!-- Body -->
         <VBox spacing="20" styleClass="view-body">
 
-            <!-- Executables Configuration Card -->
-            <VBox styleClass="card" spacing="16">
-                <VBox spacing="2">
-                    <Label text="Executable Paths" styleClass="card-title"/>
-                    <Label text="Specify custom binaries or rely on system PATH" styleClass="card-subtitle"/>
-                </VBox>
+            <TabPane tabClosingPolicy="UNAVAILABLE" styleClass="card">
 
-                <VBox spacing="14">
-                    <!-- FFmpeg -->
-                    <VBox spacing="6">
-                        <Label text="FFmpeg Binary Path" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
-                        <HBox spacing="10" alignment="CENTER_LEFT">
-                            <TextField fx:id="txtFfmpegPath" promptText="e.g. ffmpeg or /usr/bin/ffmpeg" HBox.hgrow="ALWAYS"/>
-                            <Button fx:id="btnBrowseFfmpeg" text="Browse..." onAction="#onBrowseFfmpeg" styleClass="button-outline"/>
+                <!-- ABA 1: GERAL -->
+                <Tab text="Geral">
+                    <VBox spacing="18">
+                        <padding><Insets top="14"/></padding>
+
+                        <VBox spacing="2">
+                            <Label text="Aparência e Idioma" styleClass="card-title"/>
+                            <Label text="Defina o idioma da interface e o tema visual da aplicação." styleClass="card-subtitle"/>
+                        </VBox>
+
+                        <HBox spacing="16">
+                            <VBox spacing="6" HBox.hgrow="ALWAYS">
+                                <Label text="Idioma da Interface" styleClass="field-label"/>
+                                <ComboBox fx:id="cmbLanguage" maxWidth="Infinity"/>
+                            </VBox>
+                            <VBox spacing="6" HBox.hgrow="ALWAYS">
+                                <Label text="Tema Visual" styleClass="field-label"/>
+                                <ComboBox fx:id="cmbTheme" maxWidth="Infinity"/>
+                            </VBox>
                         </HBox>
-                        <HBox spacing="6" alignment="CENTER_LEFT">
-                            <Circle fx:id="dotFfmpeg" radius="4" styleClass="status-dot, dot-warning"/>
-                            <Label fx:id="lblFfmpegStatus" text="Pending verification" styleClass="text-muted" style="-fx-font-size: 11px;"/>
-                        </HBox>
+
+                        <VBox spacing="14" styleClass="section-divider">
+                            <VBox spacing="2">
+                                <Label text="Pastas e Confirmações" styleClass="card-title"/>
+                                <Label text="Escolha onde os arquivos processados e temporários serão salvos." styleClass="card-subtitle"/>
+                            </VBox>
+
+                            <VBox spacing="6">
+                                <Label text="Pasta Padrão de Saída" styleClass="field-label"/>
+                                <HBox spacing="10" alignment="CENTER_LEFT">
+                                    <TextField fx:id="txtOutputDir" promptText="Pasta padrão para salvar os arquivos processados" HBox.hgrow="ALWAYS"/>
+                                    <Button fx:id="btnBrowseOutput" text="Procurar..." onAction="#onBrowseOutput" styleClass="button-outline"/>
+                                </HBox>
+                            </VBox>
+
+                            <VBox spacing="6">
+                                <Label text="Pasta Temporária" styleClass="field-label"/>
+                                <TextField fx:id="txtTempDir" promptText="/tmp"/>
+                            </VBox>
+
+                            <CheckBox fx:id="chkConfirmations" text="Exibir confirmações de segurança antes de ações críticas"/>
+                        </VBox>
                     </VBox>
+                </Tab>
 
-                    <!-- FFprobe -->
-                    <VBox spacing="6">
-                        <Label text="FFprobe Binary Path" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
-                        <HBox spacing="10" alignment="CENTER_LEFT">
-                            <TextField fx:id="txtFfprobePath" promptText="e.g. ffprobe or /usr/bin/ffprobe" HBox.hgrow="ALWAYS"/>
-                            <Button fx:id="btnBrowseFfprobe" text="Browse..." onAction="#onBrowseFfprobe" styleClass="button-outline"/>
+                <!-- ABA 2: DESEMPENHO & GPU -->
+                <Tab text="Desempenho &amp; GPU">
+                    <VBox spacing="18">
+                        <padding><Insets top="14"/></padding>
+
+                        <VBox spacing="2">
+                            <Label text="Limites de Processamento e Armazenamento" styleClass="card-title"/>
+                            <Label text="Ajuste quantas tarefas rodam ao mesmo tempo e o espaço reservado para cache e logs." styleClass="card-subtitle"/>
+                        </VBox>
+
+                        <HBox spacing="20" alignment="CENTER_LEFT">
+                            <VBox spacing="6">
+                                <Label text="Concorrência Máxima" styleClass="field-label"/>
+                                <Spinner fx:id="spinnerConcurrency" prefWidth="120"/>
+                            </VBox>
+                            <VBox spacing="6">
+                                <Label text="Limite de Cache (MB)" styleClass="field-label"/>
+                                <Spinner fx:id="spinnerCacheLimit" prefWidth="120"/>
+                            </VBox>
+                            <VBox spacing="6">
+                                <Label text="Retenção de Logs (dias)" styleClass="field-label"/>
+                                <Spinner fx:id="spinnerLogRetention" prefWidth="120"/>
+                            </VBox>
                         </HBox>
-                        <HBox spacing="6" alignment="CENTER_LEFT">
-                            <Circle fx:id="dotFfprobe" radius="4" styleClass="status-dot, dot-warning"/>
-                            <Label fx:id="lblFfprobeStatus" text="Pending verification" styleClass="text-muted" style="-fx-font-size: 11px;"/>
-                        </HBox>
-                    </VBox>
-                </VBox>
-            </VBox>
 
-            <!-- Processing & Storage Card -->
-            <VBox styleClass="card" spacing="16">
-                <VBox spacing="2">
-                    <Label text="Preferências Gerais e Aparência" styleClass="card-title"/>
-                    <Label text="Idioma, tema visual, diretórios, retenção de logs e limites de concorrência" styleClass="card-subtitle"/>
-                </VBox>
+                        <VBox spacing="12" styleClass="section-divider">
+                            <VBox spacing="2">
+                                <Label text="Aceleração por Placa de Vídeo (GPU)" styleClass="card-title"/>
+                                <Label text="Verifique se sua placa de vídeo possui codificadores acelerados por hardware compatíveis." styleClass="card-subtitle"/>
+                            </VBox>
 
-                <VBox spacing="14">
-                    <HBox spacing="16">
-                        <VBox spacing="6" HBox.hgrow="ALWAYS">
-                            <Label text="Idioma / Language" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
-                            <javafx.scene.control.ComboBox fx:id="cmbLanguage" maxWidth="Infinity"/>
-                        </VBox>
-                        <VBox spacing="6" HBox.hgrow="ALWAYS">
-                            <Label text="Tema Visual / Theme" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
-                            <javafx.scene.control.ComboBox fx:id="cmbTheme" maxWidth="Infinity"/>
-                        </VBox>
-                    </HBox>
-
-                    <VBox spacing="6">
-                        <Label text="Default Output Directory" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
-                        <HBox spacing="10" alignment="CENTER_LEFT">
-                            <TextField fx:id="txtOutputDir" promptText="Default folder for processed media" HBox.hgrow="ALWAYS"/>
-                            <Button fx:id="btnBrowseOutput" text="Browse..." onAction="#onBrowseOutput" styleClass="button-outline"/>
-                        </HBox>
-                    </VBox>
-
-                    <VBox spacing="6">
-                        <Label text="Diretório Temporário" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
-                        <TextField fx:id="txtTempDir" promptText="/tmp"/>
-                    </VBox>
-
-                    <HBox spacing="20" alignment="CENTER_LEFT">
-                        <VBox spacing="6">
-                            <Label text="Concorrência Máxima" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
-                            <Spinner fx:id="spinnerConcurrency" prefWidth="110"/>
-                        </VBox>
-                        <VBox spacing="6">
-                            <Label text="Limite de Cache (MB)" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
-                            <Spinner fx:id="spinnerCacheLimit" prefWidth="110"/>
-                        </VBox>
-                        <VBox spacing="6">
-                            <Label text="Retenção de Logs (dias)" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
-                            <Spinner fx:id="spinnerLogRetention" prefWidth="110"/>
-                        </VBox>
-                        <javafx.scene.control.CheckBox fx:id="chkConfirmations" text="Exibir confirmações de segurança"/>
-                    </HBox>
-                </VBox>
-            </VBox>
-
-            <!-- Capabilities Inspector Card -->
-            <VBox styleClass="card" spacing="14">
-                <VBox spacing="2">
-                    <Label text="Detected FFmpeg Capabilities" styleClass="card-title"/>
-                    <Label text="Hardware encoders, acceleration APIs and filters discovered in your installation" styleClass="card-subtitle"/>
-                </VBox>
-
-                <TabPane tabClosingPolicy="UNAVAILABLE" minHeight="240">
-                    <Tab text="Hardware Acceleration">
-                        <VBox spacing="8">
-                            <padding><Insets top="10"/></padding>
                             <HBox spacing="10" alignment="CENTER_LEFT">
-                                <Button fx:id="btnProbeHardware" text="Testar Encoders em Hardware Real" onAction="#onProbeHardware" styleClass="button-primary"/>
-                                <Label fx:id="lblDriStatus" text="Clique para validar dispositivos /dev/dri e encoders reais." styleClass="text-secondary"/>
+                                <Button fx:id="btnProbeHardware" text="Testar Placa de Vídeo (GPU)" onAction="#onProbeHardware" styleClass="button-primary"/>
+                                <Label fx:id="lblDriStatus" text="Clique para testar os dispositivos de vídeo e codificadores de hardware disponíveis." styleClass="text-secondary" wrapText="true"/>
                             </HBox>
-                            <ListView fx:id="listHwAccels" prefHeight="200"/>
+
+                            <ListView fx:id="listHwAccels" prefHeight="220"/>
                         </VBox>
-                    </Tab>
-                    <Tab text="Video Encoders">
-                        <VBox spacing="8">
-                            <padding><Insets top="10"/></padding>
-                            <ListView fx:id="listVideoEncoders" prefHeight="200"/>
+                    </VBox>
+                </Tab>
+
+                <!-- ABA 3: FFMPEG & CAPACIDADES -->
+                <Tab text="FFmpeg &amp; Capacidades">
+                    <VBox spacing="18">
+                        <padding><Insets top="14"/></padding>
+
+                        <HBox alignment="CENTER_LEFT" spacing="12">
+                            <VBox spacing="2">
+                                <Label text="Executáveis do FFmpeg e FFprobe" styleClass="card-title"/>
+                                <Label text="Informe executáveis personalizados ou utilize a detecção automática do sistema." styleClass="card-subtitle"/>
+                            </VBox>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <HBox spacing="10" alignment="CENTER_RIGHT">
+                                <ProgressIndicator fx:id="progressTesting" prefWidth="20" prefHeight="20"/>
+                                <Button fx:id="btnAutoDetect" text="Autodetectar" onAction="#onAutoDetect" styleClass="button-outline"/>
+                                <Button fx:id="btnTest" text="Recarregar Capacidades" onAction="#onTest" styleClass="button"/>
+                            </HBox>
+                        </HBox>
+
+                        <VBox spacing="14">
+                            <!-- FFmpeg -->
+                            <VBox spacing="6">
+                                <Label text="Caminho do FFmpeg" styleClass="field-label"/>
+                                <HBox spacing="10" alignment="CENTER_LEFT">
+                                    <TextField fx:id="txtFfmpegPath" promptText="ex.: ffmpeg ou /usr/bin/ffmpeg" HBox.hgrow="ALWAYS"/>
+                                    <Button fx:id="btnBrowseFfmpeg" text="Procurar..." onAction="#onBrowseFfmpeg" styleClass="button-outline"/>
+                                </HBox>
+                                <HBox spacing="6" alignment="CENTER_LEFT">
+                                    <Circle fx:id="dotFfmpeg" radius="4" styleClass="status-dot, dot-warning"/>
+                                    <Label fx:id="lblFfmpegStatus" text="Aguardando verificação" styleClass="text-muted"/>
+                                </HBox>
+                            </VBox>
+
+                            <!-- FFprobe -->
+                            <VBox spacing="6">
+                                <Label text="Caminho do FFprobe" styleClass="field-label"/>
+                                <HBox spacing="10" alignment="CENTER_LEFT">
+                                    <TextField fx:id="txtFfprobePath" promptText="ex.: ffprobe ou /usr/bin/ffprobe" HBox.hgrow="ALWAYS"/>
+                                    <Button fx:id="btnBrowseFfprobe" text="Procurar..." onAction="#onBrowseFfprobe" styleClass="button-outline"/>
+                                </HBox>
+                                <HBox spacing="6" alignment="CENTER_LEFT">
+                                    <Circle fx:id="dotFfprobe" radius="4" styleClass="status-dot, dot-warning"/>
+                                    <Label fx:id="lblFfprobeStatus" text="Aguardando verificação" styleClass="text-muted"/>
+                                </HBox>
+                            </VBox>
                         </VBox>
-                    </Tab>
-                    <Tab text="Audio Encoders">
-                        <VBox spacing="8">
-                            <padding><Insets top="10"/></padding>
-                            <ListView fx:id="listAudioEncoders" prefHeight="200"/>
+
+                        <VBox spacing="12" styleClass="section-divider">
+                            <VBox spacing="2">
+                                <Label text="Capacidades Detectadas" styleClass="card-title"/>
+                                <Label text="Codificadores de vídeo, áudio e filtros disponíveis na instalação atual do FFmpeg." styleClass="card-subtitle"/>
+                            </VBox>
+
+                            <TabPane tabClosingPolicy="UNAVAILABLE" minHeight="230">
+                                <Tab text="Encoders de Vídeo">
+                                    <VBox spacing="8">
+                                        <padding><Insets top="10"/></padding>
+                                        <ListView fx:id="listVideoEncoders" prefHeight="200"/>
+                                    </VBox>
+                                </Tab>
+                                <Tab text="Encoders de Áudio">
+                                    <VBox spacing="8">
+                                        <padding><Insets top="10"/></padding>
+                                        <ListView fx:id="listAudioEncoders" prefHeight="200"/>
+                                    </VBox>
+                                </Tab>
+                                <Tab text="Filtros de Vídeo">
+                                    <VBox spacing="8">
+                                        <padding><Insets top="10"/></padding>
+                                        <ListView fx:id="listFilters" prefHeight="200"/>
+                                    </VBox>
+                                </Tab>
+                            </TabPane>
                         </VBox>
-                    </Tab>
-                    <Tab text="Video Filters">
-                        <VBox spacing="8">
-                            <padding><Insets top="10"/></padding>
-                            <ListView fx:id="listFilters" prefHeight="200"/>
-                        </VBox>
-                    </Tab>
-                </TabPane>
-            </VBox>
+                    </VBox>
+                </Tab>
+
+            </TabPane>
 
             <!-- Save / Actions Bar -->
             <HBox spacing="12" alignment="CENTER_RIGHT">
-                <Label fx:id="lblSaveStatus" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
+                <Label fx:id="lblSaveStatus" styleClass="field-label"/>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Button fx:id="btnReset" text="Restore Defaults" onAction="#onReset" styleClass="button-outline"/>
-                <Button fx:id="btnSave" text="Save Preferences" onAction="#onSave" styleClass="button-primary"/>
+                <Button fx:id="btnReset" text="Restaurar Padrões" onAction="#onReset" styleClass="button-outline"/>
+                <Button fx:id="btnSave" text="Salvar Preferências" onAction="#onSave" styleClass="button-primary"/>
             </HBox>
 
         </VBox>

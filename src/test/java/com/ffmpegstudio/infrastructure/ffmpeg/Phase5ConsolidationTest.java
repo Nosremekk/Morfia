@@ -169,11 +169,11 @@ class Phase5ConsolidationTest {
                 FailureClassifier.classify("Unknown encoder 'libx265'").category());
 
         I18n.setLocale("en");
-        assertEquals("Task Queue", I18n.get("nav.queue"));
+        assertEquals("Queue", I18n.get("nav.queue"));
         assertTrue(I18n.format("shutdown.header", 3).contains("3"));
 
         I18n.setLocale("pt_BR");
-        assertEquals("Fila de Tarefas", I18n.get("nav.queue"));
+        assertEquals("Fila", I18n.get("nav.queue"));
 
         FileSystemService fs = new FileSystemService();
         FFmpegProcessExecutor exec = new FFmpegProcessExecutor();

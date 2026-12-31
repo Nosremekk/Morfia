@@ -10,9 +10,11 @@ import com.ffmpegstudio.domain.model.ConcatOperation.ConcatMode;
 import com.ffmpegstudio.domain.model.ContainerFormat;
 import com.ffmpegstudio.domain.model.ConversionSettings;
 import com.ffmpegstudio.domain.model.FFmpegCapabilities;
+import com.ffmpegstudio.domain.model.FailureClassifier;
 import com.ffmpegstudio.domain.model.FormatUtils;
 import com.ffmpegstudio.domain.model.JobStatus;
 import com.ffmpegstudio.domain.model.MediaFile;
+import com.ffmpegstudio.domain.model.OutputPathValidator;
 import com.ffmpegstudio.domain.model.ProcessingJob;
 import com.ffmpegstudio.domain.model.ProcessingProgress;
 import com.ffmpegstudio.domain.model.ResolutionPreset;
@@ -20,7 +22,6 @@ import com.ffmpegstudio.domain.model.VideoCodecOption;
 import com.ffmpegstudio.domain.model.AudioCodecOption;
 import com.ffmpegstudio.domain.model.PresetSpeed;
 import com.ffmpegstudio.ui.util.AsyncHelper;
-import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
@@ -37,8 +38,11 @@ import org.slf4j.LoggerFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 public final class ConcatViewModel {
     private static final Logger logger = LoggerFactory.getLogger(ConcatViewModel.class);
@@ -58,10 +62,14 @@ public final class ConcatViewModel {
     private final StringProperty compatibilityMessage = new SimpleStringProperty("Adicione 2 ou mais clipes para verificar compatibilidade.");
     private final BooleanProperty isCompatible = new SimpleBooleanProperty(false);
     private final StringProperty statusMessage = new SimpleStringProperty("Pronto.");
+    private final StringProperty errorAlertMessage = new SimpleStringProperty("");
     private final BooleanProperty isProcessing = new SimpleBooleanProperty(false);
     private final DoubleProperty progressPercentage = new SimpleDoubleProperty(0.0);
 
+    private final AtomicLong validationSeq = new AtomicLong(0);
     private TranscodeMediaUseCase.TranscodeExecutionHandle activeHandle;
+
+    private record BatchAnalyzeResult(List<MediaFile> analyzed, List<String> errors) {}
 
     public ConcatViewModel(AnalyzeMediaUseCase analyzeUseCase,
                            TranscodeMediaUseCase transcodeUseCase,
@@ -75,26 +83,51 @@ public final class ConcatViewModel {
         this.capabilitiesUseCase = Objects.requireNonNull(capabilitiesUseCase);
 
         selectedMode.addListener((obs, o, n) -> revalidate());
-        targetContainer.addListener((obs, o, n) -> updateSuggestedOutput());
+        targetContainer.addListener((obs, o, n) -> {
+            updateOutputExtension();
+            revalidate();
+        });
     }
 
     public void addFiles(List<Path> files) {
         if (files == null || files.isEmpty()) return;
+        List<Path> snapshot = List.copyOf(files);
         statusMessage.set("Analisando clipes selecionados...");
-        for (Path p : files) {
-            if (p != null && Files.exists(p)) {
-                AsyncHelper.supplyAsync(
-                        () -> analyzeUseCase.analyze(p),
-                        mf -> {
-                            clips.add(mf);
-                            updateSuggestedOutput();
-                            revalidate();
-                            statusMessage.set("Clipe adicionado: " + mf.fileName());
-                        },
-                        err -> statusMessage.set("Erro ao analisar " + p.getFileName() + ": " + err.getMessage())
-                );
-            }
-        }
+
+        AsyncHelper.supplyAsync(
+                () -> {
+                    List<MediaFile> analyzed = new ArrayList<>();
+                    List<String> errors = new ArrayList<>();
+                    for (Path p : snapshot) {
+                        if (p == null) continue;
+                        if (!Files.exists(p)) {
+                            errors.add(p.getFileName() + ": arquivo não encontrado");
+                            continue;
+                        }
+                        try {
+                            analyzed.add(analyzeUseCase.analyze(p));
+                        } catch (Exception e) {
+                            errors.add(p.getFileName() + ": " + e.getMessage());
+                        }
+                    }
+                    return new BatchAnalyzeResult(analyzed, errors);
+                },
+                res -> {
+                    if (!res.analyzed().isEmpty()) {
+                        clips.addAll(res.analyzed());
+                        updateSuggestedOutput();
+                        revalidate();
+                    }
+                    if (res.errors().isEmpty()) {
+                        statusMessage.set(res.analyzed().size() + " clipe(s) adicionado(s) em ordem.");
+                    } else if (!res.analyzed().isEmpty()) {
+                        statusMessage.set("Adicionado(s) " + res.analyzed().size() + " clipe(s); falhas: " + String.join("; ", res.errors()));
+                    } else {
+                        statusMessage.set("Erro ao analisar clipes: " + String.join("; ", res.errors()));
+                    }
+                },
+                err -> statusMessage.set("Erro ao analisar clipes: " + err.getMessage())
+        );
     }
 
     public void moveUp(int index) {
@@ -123,6 +156,23 @@ public final class ConcatViewModel {
     public void clearAll() {
         clips.clear();
         revalidate();
+    }
+
+    private void updateOutputExtension() {
+        String current = outputPath.get();
+        if (current == null || current.isBlank()) {
+            updateSuggestedOutput();
+            return;
+        }
+        String ext = targetContainer.get() != null ? targetContainer.get().extension() : "mp4";
+        String trimmed = current.trim();
+        int lastSep = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'));
+        int lastDot = trimmed.lastIndexOf('.');
+        if (lastDot > lastSep && lastDot > 0) {
+            outputPath.set(trimmed.substring(0, lastDot + 1) + ext);
+        } else {
+            outputPath.set(trimmed + "." + ext);
+        }
     }
 
     private void updateSuggestedOutput() {
@@ -168,6 +218,8 @@ public final class ConcatViewModel {
         }
         totalDurationText.set(FormatUtils.formatDuration(total));
 
+        long seq = validationSeq.incrementAndGet();
+
         if (clips.size() < 2) {
             isCompatible.set(false);
             compatibilityMessage.set("Adicione pelo menos 2 arquivos para concatenar.");
@@ -175,68 +227,136 @@ public final class ConcatViewModel {
         }
 
         ConcatOperation op = buildOperation();
-        FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(settingsUseCase.getSettings().ffmpegPath());
-        List<String> errs = op.validate(null, caps);
-        if (errs.isEmpty()) {
-            isCompatible.set(true);
-            compatibilityMessage.set(selectedMode.get() == ConcatMode.FAST_DEMUXER
-                    ? "Clipes compatíveis para Concatenação Rápida (Stream Copy)."
-                    : "Pronto para Concatenação Compatível (normalização automática).");
-        } else {
-            isCompatible.set(false);
-            compatibilityMessage.set(String.join(" ", errs));
-        }
+        ConcatMode mode = selectedMode.get();
+        String ffmpegPath = settingsUseCase.getSettings().ffmpegPath();
+
+        AsyncHelper.supplyAsync(
+                () -> {
+                    FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(ffmpegPath);
+                    return op.validate(null, caps);
+                },
+                errs -> {
+                    if (validationSeq.get() != seq) return;
+                    if (errs.isEmpty()) {
+                        isCompatible.set(true);
+                        compatibilityMessage.set(mode == ConcatMode.FAST_DEMUXER
+                                ? "Clipes compatíveis para Concatenação Rápida (Stream Copy)."
+                                : "Pronto para Concatenação Compatível (normalização automática).");
+                    } else {
+                        isCompatible.set(false);
+                        compatibilityMessage.set(String.join(" ", errs));
+                    }
+                },
+                err -> {
+                    if (validationSeq.get() != seq) return;
+                    isCompatible.set(false);
+                    compatibilityMessage.set("Erro ao validar compatibilidade: " + err.getMessage());
+                }
+        );
     }
 
     public void executeConcat() {
         if (isProcessing.get() || clips.size() < 2) return;
-        ConcatOperation op = buildOperation();
-        FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(settingsUseCase.getSettings().ffmpegPath());
-        List<String> errs = op.validate(null, caps);
-        if (!errs.isEmpty()) {
-            statusMessage.set("Validação falhou: " + errs.get(0));
+
+        List<Path> inputPaths = clips.stream().map(MediaFile::path).toList();
+        Optional<String> pathErr = OutputPathValidator.validate(inputPaths, outputPath.get());
+        if (pathErr.isPresent()) {
+            statusMessage.set(pathErr.get());
             return;
         }
 
-        Path out = Path.of(outputPath.get());
-        ProcessingJob job = ProcessingJob.create(op, clips.get(0).path(), out, clips.get(0).metadata());
+        Path out = Path.of(outputPath.get().trim());
+        ConcatOperation op = buildOperation();
+        MediaFile firstClip = clips.get(0);
+        int clipCount = clips.size();
+        String ffmpegPath = settingsUseCase.getSettings().ffmpegPath();
 
         isProcessing.set(true);
         progressPercentage.set(0.0);
-        statusMessage.set("Concatenando " + clips.size() + " clipes...");
+        statusMessage.set("Validando clipes...");
 
-        activeHandle = transcodeUseCase.executeJob(job, updated -> Platform.runLater(() -> {
-            ProcessingProgress p = updated.getProgress();
-            if (p != null) {
-                progressPercentage.set(p.percentage() / 100.0);
-            }
-        }));
+        AsyncHelper.supplyAsync(
+                () -> {
+                    FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(ffmpegPath);
+                    return op.validate(null, caps);
+                },
+                errs -> {
+                    if (!errs.isEmpty()) {
+                        isProcessing.set(false);
+                        statusMessage.set("Validação falhou: " + errs.get(0));
+                        return;
+                    }
 
-        activeHandle.completionFuture().thenAccept(done -> Platform.runLater(() -> {
-            isProcessing.set(false);
-            if (done.getStatus() == JobStatus.COMPLETED) {
-                progressPercentage.set(1.0);
-                statusMessage.set("Concatenação concluída: " + out.getFileName());
-            } else if (done.getStatus() == JobStatus.CANCELLED) {
-                statusMessage.set("Concatenação cancelada.");
-            } else {
-                statusMessage.set("Falha: " + done.getErrorMessage());
-            }
-        }));
+                    ProcessingJob job = ProcessingJob.create(op, firstClip.path(), out, firstClip.metadata());
+                    statusMessage.set("Concatenando " + clipCount + " clipes...");
+
+                    activeHandle = transcodeUseCase.executeJob(job, updated -> AsyncHelper.runOnUiThread(() -> {
+                        ProcessingProgress p = updated.getProgress();
+                        if (p != null) {
+                            progressPercentage.set(p.percentage() / 100.0);
+                        }
+                    }));
+
+                    activeHandle.completionFuture().thenAccept(done -> AsyncHelper.runOnUiThread(() -> {
+                        isProcessing.set(false);
+                        if (done.getStatus() == JobStatus.COMPLETED) {
+                            progressPercentage.set(1.0);
+                            statusMessage.set("Concatenação concluída: " + out.getFileName());
+                        } else if (done.getStatus() == JobStatus.CANCELLED) {
+                            statusMessage.set("Concatenação cancelada.");
+                        } else {
+                            statusMessage.set(FailureClassifier.formatUserFriendly(done.getErrorMessage()));
+                        }
+                    }));
+                },
+                err -> {
+                    isProcessing.set(false);
+                    statusMessage.set("Erro ao validar concatenação: " + err.getMessage());
+                }
+        );
     }
 
     public void addToQueue() {
         if (clips.size() < 2) return;
-        ConcatOperation op = buildOperation();
-        List<String> errs = op.validate(null, capabilitiesUseCase.getCapabilities(settingsUseCase.getSettings().ffmpegPath()));
-        if (!errs.isEmpty()) {
-            statusMessage.set("Validação falhou: " + errs.get(0));
+
+        List<Path> inputPaths = clips.stream().map(MediaFile::path).toList();
+        Optional<String> pathErr = OutputPathValidator.validate(inputPaths, outputPath.get());
+        if (pathErr.isPresent()) {
+            statusMessage.set(pathErr.get());
             return;
         }
-        Path out = Path.of(outputPath.get());
-        ProcessingJob job = ProcessingJob.create(op, clips.get(0).path(), out, clips.get(0).metadata());
-        queueUseCase.addJob(job);
-        statusMessage.set("Tarefa de concatenação adicionada à fila!");
+
+        Path out = Path.of(outputPath.get().trim());
+        ConcatOperation op = buildOperation();
+        MediaFile firstClip = clips.get(0);
+        String ffmpegPath = settingsUseCase.getSettings().ffmpegPath();
+
+        AsyncHelper.supplyAsync(
+                () -> {
+                    FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(ffmpegPath);
+                    return op.validate(null, caps);
+                },
+                errs -> {
+                    if (!errs.isEmpty()) {
+                        statusMessage.set("Validação falhou: " + errs.get(0));
+                        return;
+                    }
+                    ProcessingJob job = ProcessingJob.create(op, firstClip.path(), out, firstClip.metadata());
+                    try {
+                        queueUseCase.addJob(job);
+                        statusMessage.set("Tarefa de concatenação adicionada à fila!");
+                    } catch (IllegalArgumentException ex) {
+                        statusMessage.set(ex.getMessage());
+                        raiseErrorAlert(ex.getMessage());
+                    }
+                },
+                err -> statusMessage.set("Erro ao enfileirar concatenação: " + err.getMessage())
+        );
+    }
+
+    private void raiseErrorAlert(String message) {
+        errorAlertMessage.set("");
+        errorAlertMessage.set(message != null ? message : "");
     }
 
     public void cancel() {
@@ -254,6 +374,7 @@ public final class ConcatViewModel {
     public StringProperty compatibilityMessageProperty() { return compatibilityMessage; }
     public BooleanProperty isCompatibleProperty() { return isCompatible; }
     public StringProperty statusMessageProperty() { return statusMessage; }
+    public StringProperty errorAlertMessageProperty() { return errorAlertMessage; }
     public BooleanProperty isProcessingProperty() { return isProcessing; }
     public DoubleProperty progressPercentageProperty() { return progressPercentage; }
 }

@@ -11,13 +11,15 @@
 <?import javafx.scene.control.Slider?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
 <ScrollPane fitToWidth="true"
-            style="-fx-background-color: transparent; -fx-background: transparent;"
+            styleClass="content-area"
             xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.ffmpegstudio.ui.controller.ConverterController">
@@ -26,149 +28,179 @@
         <!-- Header -->
         <HBox alignment="CENTER_LEFT" styleClass="view-header">
             <VBox spacing="4">
-                <Label text="Media Converter &amp; Transcoder" styleClass="view-title"/>
-                <Label text="Convert, transcode, compress and resize video/audio files with real-time progress" styleClass="view-subtitle"/>
+                <Label text="Converter Vídeo ou Áudio" styleClass="view-title"/>
+                <Label text="Transforme vídeos e áudios para o formato desejado com controle simples de qualidade e progresso em tempo real." styleClass="view-subtitle"/>
             </VBox>
         </HBox>
 
         <!-- Body -->
         <VBox spacing="20" styleClass="view-body">
 
-            <!-- 1. Source Media Card -->
+            <!-- 1. Arquivo de Origem -->
             <VBox styleClass="card" spacing="14">
-                <HBox alignment="CENTER_LEFT">
+                <HBox alignment="CENTER_LEFT" spacing="10">
                     <VBox spacing="2">
-                        <Label text="Source Media" styleClass="card-title"/>
-                        <Label text="Inspect media properties and select track to convert" styleClass="card-subtitle"/>
+                        <Label text="Arquivo de Origem" styleClass="card-title"/>
+                        <Label text="Selecione ou arraste o arquivo de vídeo ou áudio que deseja converter" styleClass="card-subtitle"/>
                     </VBox>
                     <Region HBox.hgrow="ALWAYS"/>
                     <ProgressIndicator fx:id="inspectProgress" prefWidth="20" prefHeight="20"/>
-                    <Button fx:id="btnSelectInput" text="Browse Media..." onAction="#onSelectInput" styleClass="button-outline"/>
+                    <Button fx:id="btnSelectInput" text="Selecionar Arquivo..." onAction="#onSelectInput" styleClass="button-outline"/>
                 </HBox>
 
                 <!-- Drop & Info Zone -->
-                <VBox fx:id="mediaDropZone" styleClass="dropzone" spacing="8" style="-fx-padding: 16 20;">
+                <VBox fx:id="mediaDropZone" styleClass="dropzone" spacing="8">
+                    <padding>
+                        <Insets top="16" right="20" bottom="16" left="20"/>
+                    </padding>
                     <HBox alignment="CENTER_LEFT" spacing="16">
                         <VBox spacing="4" HBox.hgrow="ALWAYS">
-                            <Label fx:id="lblMediaTitle" text="No media file selected" style="-fx-font-weight: bold; -fx-font-size: 14px; -fx-text-fill: #f8fafc;"/>
-                            <Label fx:id="lblMediaDetails" text="Drag and drop any video or audio file here to inspect." styleClass="text-secondary"/>
+                            <Label fx:id="lblMediaTitle" text="Nenhum arquivo selecionado" styleClass="card-title"/>
+                            <Label fx:id="lblMediaDetails" text="Arraste e solte qualquer arquivo de vídeo ou áudio aqui para analisar." styleClass="text-secondary"/>
                             <HBox spacing="16">
-                                <Label fx:id="lblVideoDetails" text="Video: None" styleClass="badge" style="-fx-background-color: #1e2436;"/>
-                                <Label fx:id="lblAudioDetails" text="Audio: None" styleClass="badge" style="-fx-background-color: #1e2436;"/>
+                                <Label fx:id="lblVideoDetails" text="Vídeo: Nenhum" styleClass="badge, badge-neutral"/>
+                                <Label fx:id="lblAudioDetails" text="Áudio: Nenhum" styleClass="badge, badge-neutral"/>
                             </HBox>
                         </VBox>
                     </HBox>
                 </VBox>
             </VBox>
 
-            <!-- 2. Transcoding Settings Card -->
+            <!-- 2. Modo Simples: Configurações de Conversão -->
             <VBox styleClass="card" spacing="16">
                 <HBox alignment="CENTER_LEFT" spacing="12">
                     <VBox spacing="2" HBox.hgrow="ALWAYS">
-                        <Label text="Encoding &amp; Output Configuration" styleClass="card-title"/>
-                        <Label text="Select target format, codecs, quality factor and dimensions" styleClass="card-subtitle"/>
+                        <Label text="Configurações de Conversão" styleClass="card-title"/>
+                        <Label text="Escolha o formato de saída, resolução e qualidade do vídeo" styleClass="card-subtitle"/>
                     </VBox>
                     <HBox alignment="CENTER_RIGHT" spacing="8">
-                        <Label text="Preset:" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
+                        <Label text="Preset rápido:" styleClass="field-label"/>
                         <ComboBox fx:id="comboPresets" promptText="Carregar Preset..." prefWidth="240"/>
                     </HBox>
                 </HBox>
 
-                <!-- Settings Grid -->
+                <!-- Simple Settings Grid -->
                 <GridPane hgap="16" vgap="14">
-                    <!-- Row 0: Container & Resolution -->
+                    <columnConstraints>
+                        <ColumnConstraints percentWidth="50.0" hgrow="ALWAYS"/>
+                        <ColumnConstraints percentWidth="50.0" hgrow="ALWAYS"/>
+                    </columnConstraints>
+
+                    <!-- Row 0: Formato de Saída & Resolução -->
                     <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="0">
-                        <Label text="Target Container" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
+                        <Label text="Formato de Saída" styleClass="field-label"/>
                         <ComboBox fx:id="comboContainer" maxWidth="Infinity"/>
                     </VBox>
                     <VBox spacing="6" GridPane.columnIndex="1" GridPane.rowIndex="0">
-                        <Label text="Target Resolution" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
+                        <Label text="Resolução" styleClass="field-label"/>
                         <ComboBox fx:id="comboResolution" maxWidth="Infinity"/>
                     </VBox>
 
-                    <!-- Row 1: Video Codec & Quality CRF -->
-                    <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="1">
-                        <Label text="Video Codec" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
-                        <ComboBox fx:id="comboVideoCodec" maxWidth="Infinity"/>
-                    </VBox>
-                    <VBox spacing="6" GridPane.columnIndex="1" GridPane.rowIndex="1">
-                        <HBox alignment="CENTER_LEFT">
-                            <Label text="Quality / CRF (Constant Rate Factor)" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
-                            <Region HBox.hgrow="ALWAYS"/>
+                    <!-- Row 1: Qualidade do Vídeo (CRF) -->
+                    <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="1" GridPane.columnSpan="2">
+                        <HBox alignment="CENTER_LEFT" spacing="10">
+                            <Label text="Qualidade do Vídeo" styleClass="field-label"/>
                             <Label fx:id="lblCrfValue" text="23" styleClass="badge"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="lblCrfLegend" text="Melhor qualidade ← (23) → Menor arquivo" styleClass="text-secondary"/>
                         </HBox>
                         <Slider fx:id="sliderCrf" min="0" max="51" value="23" majorTickUnit="10" showTickMarks="false"/>
                     </VBox>
-
-                    <!-- Row 2: Audio Codec & Speed Preset -->
-                    <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="2">
-                        <Label text="Audio Codec" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
-                        <ComboBox fx:id="comboAudioCodec" maxWidth="Infinity"/>
-                    </VBox>
-                    <VBox spacing="6" GridPane.columnIndex="1" GridPane.rowIndex="2">
-                        <Label text="Encoder Speed Preset" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
-                        <ComboBox fx:id="comboPreset" maxWidth="Infinity"/>
-                    </VBox>
                 </GridPane>
 
-                <!-- Output Destination -->
+                <!-- Arquivo de Destino -->
                 <VBox spacing="6">
-                    <Label text="Destination File Path" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
+                    <Label text="Arquivo de Destino" styleClass="field-label"/>
                     <HBox spacing="10" alignment="CENTER_LEFT">
-                        <TextField fx:id="txtOutputPath" promptText="Output destination path" HBox.hgrow="ALWAYS"/>
-                        <Button fx:id="btnBrowseOutput" text="Browse..." onAction="#onBrowseOutput" styleClass="button-outline"/>
+                        <TextField fx:id="txtOutputPath" promptText="Caminho do arquivo convertido..." HBox.hgrow="ALWAYS"/>
+                        <Button fx:id="btnBrowseOutput" text="Alterar..." onAction="#onBrowseOutput" styleClass="button-outline"/>
                     </HBox>
-                </VBox>
-
-                <!-- Equivalent Command Preview -->
-                <VBox spacing="6">
-                    <Label text="Generated FFmpeg Command Preview" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
-                    <TextArea fx:id="txtPreviewCommand"
-                              editable="false"
-                              wrapText="true"
-                              prefRowCount="2"
-                              style="-fx-font-family: monospace; -fx-font-size: 11px;"/>
                 </VBox>
             </VBox>
 
-            <!-- 3. Progress & Live Execution Card -->
+            <!-- 3. Progresso e Execução -->
             <VBox fx:id="progressSection" styleClass="card" spacing="16">
-                <HBox alignment="CENTER_LEFT">
+                <HBox alignment="CENTER_LEFT" spacing="12">
                     <VBox spacing="2">
-                        <Label text="Processing Status" styleClass="card-title"/>
-                        <Label fx:id="lblStatus" text="Ready to transcode" styleClass="card-subtitle"/>
+                        <Label text="Status do Processamento" styleClass="card-title"/>
+                        <Label fx:id="lblStatus" text="Pronto para converter" styleClass="card-subtitle"/>
                     </VBox>
                     <Region HBox.hgrow="ALWAYS"/>
                     <HBox spacing="10" alignment="CENTER_RIGHT">
                         <Button fx:id="btnAddToQueue" text="Adicionar à Fila" onAction="#onAddToQueue" styleClass="button-outline" disable="true"/>
-                        <Button fx:id="btnCancel" text="Cancel" onAction="#onCancelConversion" styleClass="button-outline" disable="true"/>
-                        <Button fx:id="btnConvert" text="Convert Now" onAction="#onStartConversion" styleClass="button-primary" disable="true"/>
+                        <Button fx:id="btnCancel" text="Cancelar" onAction="#onCancelConversion" styleClass="button-outline" disable="true"/>
+                        <Button fx:id="btnConvert" text="Converter Agora" onAction="#onStartConversion" styleClass="button-primary" disable="true"/>
                     </HBox>
                 </HBox>
 
                 <VBox spacing="8">
                     <ProgressBar fx:id="progressBar" progress="0.0" maxWidth="Infinity" prefHeight="10"/>
                     <HBox spacing="16" alignment="CENTER_LEFT">
-                        <Label text="PROGRESS:" styleClass="text-muted" style="-fx-font-size: 11px; -fx-font-weight: bold;"/>
+                        <Label text="PROGRESSO:" styleClass="metric-label"/>
                         <Label fx:id="lblProgressPercent" text="0.0%" styleClass="badge"/>
 
-                        <Label text="FPS:" styleClass="text-muted" style="-fx-font-size: 11px; -fx-font-weight: bold;"/>
+                        <Label text="FPS:" styleClass="metric-label"/>
                         <Label fx:id="lblFps" text="-" styleClass="text-primary"/>
 
-                        <Label text="SPEED:" styleClass="text-muted" style="-fx-font-size: 11px; -fx-font-weight: bold;"/>
+                        <Label text="VELOCIDADE:" styleClass="metric-label"/>
                         <Label fx:id="lblSpeed" text="-" styleClass="text-primary"/>
 
-                        <Label text="ETA:" styleClass="text-muted" style="-fx-font-size: 11px; -fx-font-weight: bold;"/>
+                        <Label text="RESTANTE:" styleClass="metric-label"/>
                         <Label fx:id="lblEta" text="-" styleClass="text-primary"/>
                     </HBox>
                 </VBox>
 
-                <!-- Technical Logs -->
-                <VBox fx:id="logsContainer" spacing="6">
-                    <Label text="FFmpeg Console Output" styleClass="text-secondary" style="-fx-font-weight: bold;"/>
-                    <ListView fx:id="listLogs" prefHeight="120" style="-fx-font-family: monospace; -fx-font-size: 11px;"/>
-                </VBox>
+                <!-- Bloco de Conclusão -->
+                <HBox fx:id="resultBox" spacing="12" alignment="CENTER_LEFT" styleClass="callout, callout-info" visible="false" managed="false">
+                    <Label text="Concluído" styleClass="badge, badge-success"/>
+                    <Label fx:id="lblResultSummary" text="Arquivo convertido com sucesso." styleClass="callout-title"/>
+                    <Region HBox.hgrow="ALWAYS"/>
+                    <Button fx:id="btnOpenFile" text="Abrir Arquivo" onAction="#onOpenOutputFile" styleClass="button-primary"/>
+                    <Button fx:id="btnOpenFolder" text="Abrir Pasta" onAction="#onOpenOutputFolder" styleClass="button-outline"/>
+                </HBox>
             </VBox>
+
+            <!-- 4. Opções Avançadas e Logs (Recolhido por padrão) -->
+            <TitledPane text="Opções Avançadas e Logs" expanded="false" styleClass="titled-pane">
+                <VBox spacing="16">
+                    <GridPane hgap="16" vgap="14">
+                        <columnConstraints>
+                            <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS"/>
+                            <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS"/>
+                            <ColumnConstraints percentWidth="33.34" hgrow="ALWAYS"/>
+                        </columnConstraints>
+
+                        <VBox spacing="6" GridPane.columnIndex="0" GridPane.rowIndex="0">
+                            <Label text="Codec de Vídeo" styleClass="field-label"/>
+                            <ComboBox fx:id="comboVideoCodec" maxWidth="Infinity"/>
+                        </VBox>
+                        <VBox spacing="6" GridPane.columnIndex="1" GridPane.rowIndex="0">
+                            <Label text="Codec de Áudio" styleClass="field-label"/>
+                            <ComboBox fx:id="comboAudioCodec" maxWidth="Infinity"/>
+                        </VBox>
+                        <VBox spacing="6" GridPane.columnIndex="2" GridPane.rowIndex="0">
+                            <Label text="Velocidade de Codificação" styleClass="field-label"/>
+                            <ComboBox fx:id="comboPreset" maxWidth="Infinity"/>
+                        </VBox>
+                    </GridPane>
+
+                    <!-- Prévia do Comando FFmpeg -->
+                    <VBox spacing="6">
+                        <Label text="Prévia do Comando FFmpeg" styleClass="field-label"/>
+                        <TextArea fx:id="txtPreviewCommand"
+                                  editable="false"
+                                  wrapText="true"
+                                  prefRowCount="2"
+                                  styleClass="mono-field"/>
+                    </VBox>
+
+                    <!-- Console de Logs -->
+                    <VBox fx:id="logsContainer" spacing="6">
+                        <Label text="Console de Logs do FFmpeg" styleClass="field-label"/>
+                        <ListView fx:id="listLogs" prefHeight="140" styleClass="mono-field"/>
+                    </VBox>
+                </VBox>
+            </TitledPane>
 
         </VBox>
     </VBox>

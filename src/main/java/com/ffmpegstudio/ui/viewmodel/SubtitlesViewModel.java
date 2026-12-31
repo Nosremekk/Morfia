@@ -8,8 +8,10 @@ import com.ffmpegstudio.application.port.in.TranscodeMediaUseCase;
 import com.ffmpegstudio.domain.model.ContainerFormat;
 import com.ffmpegstudio.domain.model.ConversionSettings;
 import com.ffmpegstudio.domain.model.FFmpegCapabilities;
+import com.ffmpegstudio.domain.model.FailureClassifier;
 import com.ffmpegstudio.domain.model.JobStatus;
 import com.ffmpegstudio.domain.model.MediaFile;
+import com.ffmpegstudio.domain.model.OutputPathValidator;
 import com.ffmpegstudio.domain.model.ProcessingJob;
 import com.ffmpegstudio.domain.model.ProcessingProgress;
 import com.ffmpegstudio.domain.model.SubtitleFormat;
@@ -17,7 +19,6 @@ import com.ffmpegstudio.domain.model.SubtitleOperation;
 import com.ffmpegstudio.domain.model.SubtitleOperation.SubtitleAction;
 import com.ffmpegstudio.domain.model.SubtitleStream;
 import com.ffmpegstudio.ui.util.AsyncHelper;
-import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
@@ -33,6 +34,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.OptionalDouble;
 
 public final class SubtitlesViewModel {
 
@@ -56,6 +59,7 @@ public final class SubtitlesViewModel {
     private final StringProperty timeOffsetText = new SimpleStringProperty("0.0");
     private final StringProperty outputPath = new SimpleStringProperty("");
     private final StringProperty statusMessage = new SimpleStringProperty("Selecione um arquivo de mídia.");
+    private final StringProperty errorAlertMessage = new SimpleStringProperty("");
     private final BooleanProperty isProcessing = new SimpleBooleanProperty(false);
     private final DoubleProperty progressPercentage = new SimpleDoubleProperty(0.0);
 
@@ -83,8 +87,12 @@ public final class SubtitlesViewModel {
         AsyncHelper.supplyAsync(
                 () -> analyzeUseCase.analyze(path),
                 mf -> {
+                    List<SubtitleStream> streams = (mf != null && mf.metadata() != null)
+                            ? mf.metadata().subtitleStreams()
+                            : List.of();
+                    subtitleStreams.setAll(streams);
+                    selectedStreamIndex.set(streams.isEmpty() ? null : 0);
                     currentMedia.set(mf);
-                    subtitleStreams.setAll(mf.metadata() != null ? mf.metadata().subtitleStreams() : List.of());
                     updateSuggestedOutput();
                     statusMessage.set("Carregado: " + subtitleStreams.size() + " faixa(s) de legenda encontrada(s).");
                 },
@@ -100,12 +108,24 @@ public final class SubtitlesViewModel {
         outputPath.set(op.getSuggestedOutputPath(mf, dir).toAbsolutePath().toString());
     }
 
-    public SubtitleOperation buildOperation() {
-        double offset = 0.0;
+    private OptionalDouble parseTimeOffset() {
+        String raw = timeOffsetText.get();
+        if (raw == null || raw.isBlank()) {
+            return OptionalDouble.empty();
+        }
         try {
-            offset = Double.parseDouble(timeOffsetText.get().trim().replace(",", "."));
-        } catch (Exception ignored) {}
+            double val = Double.parseDouble(raw.trim().replace(",", "."));
+            return Double.isFinite(val) ? OptionalDouble.of(val) : OptionalDouble.empty();
+        } catch (NumberFormatException e) {
+            return OptionalDouble.empty();
+        }
+    }
 
+    public SubtitleOperation buildOperation() {
+        return buildOperation(parseTimeOffset().orElse(0.0));
+    }
+
+    private SubtitleOperation buildOperation(double offset) {
         Path extSub = externalSubPath.get() != null && !externalSubPath.get().isBlank()
                 ? Path.of(externalSubPath.get().trim())
                 : null;
@@ -129,52 +149,110 @@ public final class SubtitlesViewModel {
         MediaFile mf = currentMedia.get();
         if (mf == null || isProcessing.get()) return;
 
-        SubtitleOperation op = buildOperation();
-        FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(settingsUseCase.getSettings().ffmpegPath());
-        List<String> errs = op.validate(mf, caps);
-        if (!errs.isEmpty()) {
-            statusMessage.set("Validação: " + String.join(" ", errs));
+        OptionalDouble offsetOpt = parseTimeOffset();
+        if (offsetOpt.isEmpty()) {
+            statusMessage.set("Deslocamento de tempo inválido. Informe um valor numérico em segundos (ex: 0.0 ou -1.5).");
             return;
         }
 
-        Path out = Path.of(outputPath.get());
-        ProcessingJob job = ProcessingJob.create(op, mf.path(), out, mf.metadata());
+        Optional<String> pathErr = OutputPathValidator.validate(mf.path(), outputPath.get());
+        if (pathErr.isPresent()) {
+            statusMessage.set(pathErr.get());
+            return;
+        }
+
+        Path out = Path.of(outputPath.get().trim());
+        SubtitleOperation op = buildOperation(offsetOpt.getAsDouble());
+        String ffmpegPath = settingsUseCase.getSettings().ffmpegPath();
 
         isProcessing.set(true);
         progressPercentage.set(0.0);
-        statusMessage.set("Executando: " + op.name() + "...");
+        statusMessage.set("Validando operação: " + op.name() + "...");
 
-        activeHandle = transcodeUseCase.executeJob(job, updated -> Platform.runLater(() -> {
-            ProcessingProgress p = updated.getProgress();
-            if (p != null) progressPercentage.set(p.percentage() / 100.0);
-        }));
+        AsyncHelper.supplyAsync(
+                () -> {
+                    FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(ffmpegPath);
+                    return op.validate(mf, caps);
+                },
+                errs -> {
+                    if (!errs.isEmpty()) {
+                        isProcessing.set(false);
+                        statusMessage.set("Validação: " + String.join(" ", errs));
+                        return;
+                    }
 
-        activeHandle.completionFuture().thenAccept(done -> Platform.runLater(() -> {
-            isProcessing.set(false);
-            if (done.getStatus() == JobStatus.COMPLETED) {
-                progressPercentage.set(1.0);
-                statusMessage.set("Concluído: " + out.getFileName());
-            } else if (done.getStatus() == JobStatus.CANCELLED) {
-                statusMessage.set("Operação cancelada.");
-            } else {
-                statusMessage.set("Erro: " + done.getErrorMessage());
-            }
-        }));
+                    ProcessingJob job = ProcessingJob.create(op, mf.path(), out, mf.metadata());
+                    statusMessage.set("Executando: " + op.name() + "...");
+
+                    activeHandle = transcodeUseCase.executeJob(job, updated -> AsyncHelper.runOnUiThread(() -> {
+                        ProcessingProgress p = updated.getProgress();
+                        if (p != null) progressPercentage.set(p.percentage() / 100.0);
+                    }));
+
+                    activeHandle.completionFuture().thenAccept(done -> AsyncHelper.runOnUiThread(() -> {
+                        isProcessing.set(false);
+                        if (done.getStatus() == JobStatus.COMPLETED) {
+                            progressPercentage.set(1.0);
+                            statusMessage.set("Concluído: " + out.getFileName());
+                        } else if (done.getStatus() == JobStatus.CANCELLED) {
+                            statusMessage.set("Operação cancelada.");
+                        } else {
+                            statusMessage.set(FailureClassifier.formatUserFriendly(done.getErrorMessage()));
+                        }
+                    }));
+                },
+                err -> {
+                    isProcessing.set(false);
+                    statusMessage.set("Erro ao validar operação: " + err.getMessage());
+                }
+        );
     }
 
     public void addToQueue() {
         MediaFile mf = currentMedia.get();
         if (mf == null) return;
-        SubtitleOperation op = buildOperation();
-        FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(settingsUseCase.getSettings().ffmpegPath());
-        List<String> errs = op.validate(mf, caps);
-        if (!errs.isEmpty()) {
-            statusMessage.set("Validação: " + String.join(" ", errs));
+
+        OptionalDouble offsetOpt = parseTimeOffset();
+        if (offsetOpt.isEmpty()) {
+            statusMessage.set("Deslocamento de tempo inválido. Informe um valor numérico em segundos (ex: 0.0 ou -1.5).");
             return;
         }
-        Path out = Path.of(outputPath.get());
-        queueUseCase.addJob(ProcessingJob.create(op, mf.path(), out, mf.metadata()));
-        statusMessage.set("Operação de legenda adicionada à fila!");
+
+        Optional<String> pathErr = OutputPathValidator.validate(mf.path(), outputPath.get());
+        if (pathErr.isPresent()) {
+            statusMessage.set(pathErr.get());
+            return;
+        }
+
+        Path out = Path.of(outputPath.get().trim());
+        SubtitleOperation op = buildOperation(offsetOpt.getAsDouble());
+        String ffmpegPath = settingsUseCase.getSettings().ffmpegPath();
+
+        AsyncHelper.supplyAsync(
+                () -> {
+                    FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(ffmpegPath);
+                    return op.validate(mf, caps);
+                },
+                errs -> {
+                    if (!errs.isEmpty()) {
+                        statusMessage.set("Validação: " + String.join(" ", errs));
+                        return;
+                    }
+                    try {
+                        queueUseCase.addJob(ProcessingJob.create(op, mf.path(), out, mf.metadata()));
+                        statusMessage.set("Operação de legenda adicionada à fila!");
+                    } catch (IllegalArgumentException ex) {
+                        statusMessage.set(ex.getMessage());
+                        raiseErrorAlert(ex.getMessage());
+                    }
+                },
+                err -> statusMessage.set("Erro ao enfileirar operação: " + err.getMessage())
+        );
+    }
+
+    private void raiseErrorAlert(String message) {
+        errorAlertMessage.set("");
+        errorAlertMessage.set(message != null ? message : "");
     }
 
     public void cancel() {
@@ -197,6 +275,7 @@ public final class SubtitlesViewModel {
     public StringProperty timeOffsetTextProperty() { return timeOffsetText; }
     public StringProperty outputPathProperty() { return outputPath; }
     public StringProperty statusMessageProperty() { return statusMessage; }
+    public StringProperty errorAlertMessageProperty() { return errorAlertMessage; }
     public BooleanProperty isProcessingProperty() { return isProcessing; }
     public DoubleProperty progressPercentageProperty() { return progressPercentage; }
 }

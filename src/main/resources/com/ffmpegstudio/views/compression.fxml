@@ -8,8 +8,8 @@
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Slider?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.TitledPane?>
 <?import javafx.scene.layout.HBox?>
-<?import javafx.scene.layout.Priority?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
@@ -21,18 +21,18 @@
     <VBox spacing="20">
         <!-- Header -->
         <VBox styleClass="view-header" spacing="4">
-            <Label text="Compressão de Vídeo" styleClass="view-title"/>
-            <Label text="Otimize o tamanho de arquivos de mídia preservando fidelidade visual através de CRF dinâmico e codecs eficientes."
+            <Label text="Reduzir Tamanho do Vídeo" styleClass="view-title"/>
+            <Label text="Diminua o tamanho dos seus vídeos para enviar por mensagem, publicar em redes sociais ou liberar espaço em disco."
                    styleClass="view-subtitle"/>
         </VBox>
 
         <VBox spacing="20" styleClass="view-body">
 
-            <!-- File Drop / Source Card -->
+            <!-- 1. File Drop / Source Card -->
             <VBox fx:id="dropZone" styleClass="dropzone" spacing="12">
                 <VBox alignment="CENTER" spacing="6">
                     <Label text="Arraste e solte o arquivo de vídeo aqui" styleClass="dropzone-title"/>
-                    <Label text="ou clique para navegar pelos diretórios do sistema" styleClass="dropzone-subtitle"/>
+                    <Label text="ou clique para escolher um vídeo no seu computador" styleClass="dropzone-subtitle"/>
                 </VBox>
                 <HBox alignment="CENTER" spacing="10">
                     <Button fx:id="btnSelectFile" text="Selecionar Vídeo..." onAction="#handleSelectFile" styleClass="button-outline"/>
@@ -67,60 +67,31 @@
                 </HBox>
             </VBox>
 
-            <!-- Compression Configuration Card -->
+            <!-- 2. Modo Simples: Objetivo e Resolução -->
             <VBox styleClass="card" spacing="18">
-                <Label text="Parâmetros de Compressão" styleClass="card-title"/>
+                <VBox spacing="2">
+                    <Label text="Objetivo da Compressão" styleClass="card-title"/>
+                    <Label text="Escolha para onde o vídeo vai ser enviado ou quanto espaço deseja economizar" styleClass="card-subtitle"/>
+                </VBox>
 
                 <!-- Profile Buttons -->
                 <VBox spacing="8">
-                    <Label text="Perfil Predefinido:" styleClass="text-secondary"/>
+                    <Label text="Escolha um perfil:" styleClass="field-label"/>
                     <HBox spacing="10">
-                        <Button fx:id="btnProfileLight" text="Leve (Alta Qualidade, CRF 22)" onAction="#handleProfileLight" styleClass="button-outline"/>
-                        <Button fx:id="btnProfileBalanced" text="Equilibrado (Recomendado, CRF 26)" onAction="#handleProfileBalanced" styleClass="button-primary"/>
-                        <Button fx:id="btnProfileAggressive" text="Agressivo (Maior Compactação, CRF 30)" onAction="#handleProfileAggressive" styleClass="button-outline"/>
+                        <Button fx:id="btnProfileAggressive" text="WhatsApp / E-mail (Máxima redução)" onAction="#handleProfileAggressive" styleClass="button-outline"/>
+                        <Button fx:id="btnProfileBalanced" text="Discord / Redes Sociais (Equilibrado)" onAction="#handleProfileBalanced" styleClass="button-primary"/>
+                        <Button fx:id="btnProfileLight" text="Economizar Espaço (Alta qualidade)" onAction="#handleProfileLight" styleClass="button-outline"/>
                     </HBox>
                 </VBox>
 
-                <!-- CRF Slider -->
+                <!-- Resolution Selector (Simple Mode) -->
                 <VBox spacing="6">
-                    <HBox alignment="CENTER_LEFT" spacing="10">
-                        <Label text="Fator de Taxa Constante (CRF):" styleClass="text-secondary"/>
-                        <Label fx:id="lblCrfValue" text="26" styleClass="badge, badge-info"/>
-                        <Region HBox.hgrow="ALWAYS"/>
-                        <Label text="Valores maiores = menor tamanho e menor qualidade (Padrão: 23-28)" styleClass="text-muted"/>
-                    </HBox>
-                    <Slider fx:id="sliderCrf" min="16" max="38" value="26" blockIncrement="1" majorTickUnit="4" showTickMarks="true"/>
-                </VBox>
-
-                <!-- Grid of Advanced Options -->
-                <HBox spacing="16">
-                    <VBox spacing="6" HBox.hgrow="ALWAYS">
-                        <Label text="Codec de Vídeo:" styleClass="text-secondary"/>
-                        <ComboBox fx:id="cmbVideoCodec" maxWidth="Infinity"/>
-                    </VBox>
-                    <VBox spacing="6" HBox.hgrow="ALWAYS">
-                        <Label text="Velocidade de Codificação:" styleClass="text-secondary"/>
-                        <ComboBox fx:id="cmbSpeed" maxWidth="Infinity"/>
-                    </VBox>
-                    <VBox spacing="6" HBox.hgrow="ALWAYS">
-                        <Label text="Redimensionar Resolução:" styleClass="text-secondary"/>
-                        <ComboBox fx:id="cmbResolution" maxWidth="Infinity"/>
-                    </VBox>
-                    <VBox spacing="6" HBox.hgrow="ALWAYS">
-                        <Label text="Taxa de Áudio (AAC):" styleClass="text-secondary"/>
-                        <ComboBox fx:id="cmbAudioBitrate" maxWidth="Infinity"/>
-                    </VBox>
-                </HBox>
-
-                <!-- Informational Callout -->
-                <VBox styleClass="callout, callout-info" spacing="4">
-                    <Label text="Nota sobre o tamanho final:" style="-fx-font-weight: bold; -fx-text-fill: #a5b4fc;"/>
-                    <Label text="A codificação baseada em CRF não garante um tamanho final em MB exato, pois aloca mais bits dinamicamente para trechos com maior movimento ou detalhes finos e menos bits para cenas estáticas."
-                           styleClass="text-secondary" wrapText="true"/>
+                    <Label text="Resolução:" styleClass="field-label"/>
+                    <ComboBox fx:id="cmbResolution" maxWidth="Infinity"/>
                 </VBox>
             </VBox>
 
-            <!-- Destination File Card -->
+            <!-- 3. Arquivo de Destino -->
             <VBox styleClass="card" spacing="10">
                 <Label text="Arquivo de Destino" styleClass="card-title"/>
                 <HBox spacing="10" alignment="CENTER_LEFT">
@@ -129,15 +100,54 @@
                 </HBox>
             </VBox>
 
-            <!-- Command Preview Card -->
-            <VBox styleClass="card" spacing="8">
-                <HBox alignment="CENTER_LEFT" spacing="10">
-                    <Label text="Comando FFmpeg Equivalente" styleClass="card-title"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <Label text="Execução segura e estruturada" styleClass="text-muted"/>
-                </HBox>
-                <TextField fx:id="txtCommandPreview" editable="false" style="-fx-font-family: monospace; -fx-font-size: 11px;"/>
-            </VBox>
+            <!-- 4. Opções Avançadas (Recolhido por padrão) -->
+            <TitledPane text="Opções Avançadas" expanded="false" styleClass="titled-pane">
+                <VBox spacing="16">
+                    <!-- CRF Slider -->
+                    <VBox spacing="6">
+                        <HBox alignment="CENTER_LEFT" spacing="10">
+                            <Label text="Qualidade do Vídeo (CRF):" styleClass="field-label"/>
+                            <Label fx:id="lblCrfValue" text="26" styleClass="badge, badge-info"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label fx:id="lblCrfLegend" text="Melhor qualidade ← (26) → Menor arquivo" styleClass="text-secondary"/>
+                        </HBox>
+                        <Slider fx:id="sliderCrf" min="16" max="38" value="26" blockIncrement="1" majorTickUnit="4" showTickMarks="true"/>
+                    </VBox>
+
+                    <!-- Technical Controls -->
+                    <HBox spacing="16">
+                        <VBox spacing="6" HBox.hgrow="ALWAYS">
+                            <Label text="Codec de Vídeo:" styleClass="field-label"/>
+                            <ComboBox fx:id="cmbVideoCodec" maxWidth="Infinity"/>
+                        </VBox>
+                        <VBox spacing="6" HBox.hgrow="ALWAYS">
+                            <Label text="Velocidade de Codificação:" styleClass="field-label"/>
+                            <ComboBox fx:id="cmbSpeed" maxWidth="Infinity"/>
+                        </VBox>
+                        <VBox spacing="6" HBox.hgrow="ALWAYS">
+                            <Label text="Taxa de Áudio (AAC):" styleClass="field-label"/>
+                            <ComboBox fx:id="cmbAudioBitrate" maxWidth="Infinity"/>
+                        </VBox>
+                    </HBox>
+
+                    <!-- Informational Callout -->
+                    <VBox styleClass="callout, callout-info" spacing="4">
+                        <Label text="Nota sobre o tamanho final:" styleClass="callout-title"/>
+                        <Label text="A codificação baseada em CRF não garante um tamanho final em MB exato, pois aloca mais bits dinamicamente para trechos com maior movimento ou detalhes finos e menos bits para cenas estáticas."
+                               styleClass="text-secondary" wrapText="true"/>
+                    </VBox>
+
+                    <!-- Command Preview -->
+                    <VBox spacing="6">
+                        <HBox alignment="CENTER_LEFT" spacing="10">
+                            <Label text="Comando FFmpeg Equivalente" styleClass="field-label"/>
+                            <Region HBox.hgrow="ALWAYS"/>
+                            <Label text="Execução segura e estruturada" styleClass="text-muted"/>
+                        </HBox>
+                        <TextField fx:id="txtCommandPreview" editable="false" styleClass="mono-field"/>
+                    </VBox>
+                </VBox>
+            </TitledPane>
 
             <!-- Progress & Results Card -->
             <VBox fx:id="progressCard" styleClass="card" spacing="12" visible="false" managed="false">
@@ -151,19 +161,20 @@
                 <Label fx:id="lblStatus" text="Pronto." styleClass="text-secondary"/>
 
                 <!-- Completed Result Comparison -->
-                <HBox fx:id="resultBox" spacing="20" alignment="CENTER_LEFT" visible="false" managed="false">
+                <HBox fx:id="resultBox" spacing="16" alignment="CENTER_LEFT" visible="false" managed="false">
                     <VBox spacing="2">
                         <Label text="Tamanho Original:" styleClass="text-muted"/>
                         <Label fx:id="lblResultOriginalSize" text="-" styleClass="text-primary"/>
                     </VBox>
-                    <Label text="➔" styleClass="text-muted"/>
+                    <Label text="-&gt;" styleClass="text-muted"/>
                     <VBox spacing="2">
                         <Label text="Tamanho Comprimido:" styleClass="text-muted"/>
                         <Label fx:id="lblResultFinalSize" text="-" styleClass="text-primary"/>
                     </VBox>
-                    <Label fx:id="lblResultRatio" text="-50%" styleClass="badge, badge-success" style="-fx-font-size: 13px; -fx-padding: 4 10;"/>
+                    <Label fx:id="lblResultRatio" text="-50%" styleClass="badge, badge-success"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Button text="Abrir Pasta..." onAction="#handleOpenOutputFolder" styleClass="button-outline"/>
+                    <Button fx:id="btnOpenFile" text="Abrir Arquivo" onAction="#handleOpenOutputFile" styleClass="button-primary"/>
+                    <Button fx:id="btnOpenFolder" text="Abrir Pasta..." onAction="#handleOpenOutputFolder" styleClass="button-outline"/>
                 </HBox>
             </VBox>
 

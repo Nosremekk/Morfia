@@ -9,16 +9,17 @@ import com.ffmpegstudio.domain.model.AudioCodecOption;
 import com.ffmpegstudio.domain.model.CompressOperation;
 import com.ffmpegstudio.domain.model.CompressOperation.CompressionProfile;
 import com.ffmpegstudio.domain.model.FFmpegCapabilities;
+import com.ffmpegstudio.domain.model.FailureClassifier;
 import com.ffmpegstudio.domain.model.FormatUtils;
 import com.ffmpegstudio.domain.model.JobStatus;
 import com.ffmpegstudio.domain.model.MediaFile;
+import com.ffmpegstudio.domain.model.OutputPathValidator;
 import com.ffmpegstudio.domain.model.PresetSpeed;
 import com.ffmpegstudio.domain.model.ProcessingJob;
 import com.ffmpegstudio.domain.model.ProcessingProgress;
 import com.ffmpegstudio.domain.model.ResolutionPreset;
 import com.ffmpegstudio.domain.model.VideoCodecOption;
 import com.ffmpegstudio.ui.util.AsyncHelper;
-import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.IntegerProperty;
@@ -35,9 +36,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 
 public final class CompressionViewModel {
     private static final Logger logger = LoggerFactory.getLogger(CompressionViewModel.class);
@@ -53,6 +56,8 @@ public final class CompressionViewModel {
     private final ObjectProperty<MediaFile> currentMediaFile = new SimpleObjectProperty<>();
     private final StringProperty originalSizeText = new SimpleStringProperty("-");
     private final ObjectProperty<Path> outputFilePath = new SimpleObjectProperty<>();
+    private final StringProperty outputPathText = new SimpleStringProperty("");
+    private boolean syncingOutputPath;
 
     private final ObjectProperty<CompressionProfile> selectedProfile = new SimpleObjectProperty<>(CompressionProfile.BALANCED);
     private final ObjectProperty<VideoCodecOption> selectedVideoCodec = new SimpleObjectProperty<>(VideoCodecOption.H264_LIBX264);
@@ -63,6 +68,7 @@ public final class CompressionViewModel {
 
     private final StringProperty commandPreview = new SimpleStringProperty("");
     private final StringProperty statusMessage = new SimpleStringProperty("Selecione um arquivo de vídeo para comprimir.");
+    private final StringProperty errorAlertMessage = new SimpleStringProperty("");
     private final BooleanProperty isProcessing = new SimpleBooleanProperty(false);
     private final DoubleProperty progressPercentage = new SimpleDoubleProperty(0.0);
     private final StringProperty currentFps = new SimpleStringProperty("-");
@@ -94,20 +100,51 @@ public final class CompressionViewModel {
     }
 
     private void initCodecs() {
-        availableVideoCodecs.add(VideoCodecOption.H264_LIBX264);
-        try {
-            String ffmpegPath = settingsUseCase.getSettings().ffmpegPath();
-            FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(ffmpegPath);
-            if (caps != null && caps.hasEncoder("libx265")) {
-                availableVideoCodecs.add(VideoCodecOption.H265_LIBX265);
-            }
-        } catch (Exception e) {
-            logger.warn("Could not check H.265 capabilities", e);
-        }
+        availableVideoCodecs.setAll(VideoCodecOption.H264_LIBX264);
+        String ffmpegPath = settingsUseCase.getSettings().ffmpegPath();
+        AsyncHelper.supplyAsync(
+                () -> capabilitiesUseCase.getCapabilities(ffmpegPath),
+                caps -> {
+                    if (caps != null && caps.hasEncoder("libx265") && !availableVideoCodecs.contains(VideoCodecOption.H265_LIBX265)) {
+                        availableVideoCodecs.add(VideoCodecOption.H265_LIBX265);
+                    }
+                },
+                err -> logger.warn("Could not check H.265 capabilities", err)
+        );
     }
 
     private void setupListeners() {
         sourceFilePath.addListener((obs, oldV, newV) -> updateOutputFile());
+        outputFilePath.addListener((obs, oldV, newV) -> {
+            if (!syncingOutputPath) {
+                syncingOutputPath = true;
+                try {
+                    outputPathText.set(newV != null ? newV.toAbsolutePath().toString() : "");
+                } finally {
+                    syncingOutputPath = false;
+                }
+            }
+            updatePreview();
+        });
+        outputPathText.addListener((obs, oldV, newV) -> {
+            if (!syncingOutputPath) {
+                syncingOutputPath = true;
+                try {
+                    if (newV == null || newV.isBlank()) {
+                        outputFilePath.set(null);
+                    } else {
+                        try {
+                            outputFilePath.set(Path.of(newV.trim()));
+                        } catch (InvalidPathException e) {
+                            outputFilePath.set(null);
+                        }
+                    }
+                } finally {
+                    syncingOutputPath = false;
+                }
+            }
+            updatePreview();
+        });
         selectedProfile.addListener((obs, oldV, profile) -> applyProfileDefaults(profile));
         selectedVideoCodec.addListener((obs, oldV, codec) -> updatePreview());
         crfValue.addListener((obs, oldV, crf) -> updatePreview());
@@ -202,31 +239,53 @@ public final class CompressionViewModel {
 
     public void startCompression() {
         Path input = sourceFilePath.get();
-        Path output = outputFilePath.get();
-        if (input == null || output == null || isProcessing.get()) return;
+        if (input == null || isProcessing.get()) return;
+
+        String rawText = outputPathText.get();
+        Path existingOut = outputFilePath.get();
+        String rawOutput = (rawText != null && !rawText.isBlank())
+                ? rawText
+                : (existingOut != null ? existingOut.toString() : "");
+        Optional<String> pathErr = OutputPathValidator.validate(input, rawOutput);
+        if (pathErr.isPresent()) {
+            statusMessage.set(pathErr.get());
+            return;
+        }
+        Path output = existingOut != null ? existingOut : Path.of(rawOutput.trim());
 
         CompressOperation operation = buildOperation();
         MediaFile media = currentMediaFile.get();
-
         String ffmpegPath = settingsUseCase.getSettings().ffmpegPath();
-        FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(ffmpegPath);
-        List<String> validationErrors = operation.validate(media, caps);
-        if (!validationErrors.isEmpty()) {
-            statusMessage.set("Validação falhou: " + String.join(", ", validationErrors));
-            return;
-        }
-
-        ProcessingJob job = ProcessingJob.create(operation, input, output, media != null ? media.metadata() : null);
 
         isProcessing.set(true);
         compressionSuccess.set(false);
         progressPercentage.set(0.0);
-        statusMessage.set("Comprimindo vídeo...");
+        statusMessage.set("Validando e preparando compressão...");
         finalSizeText.set("-");
         compressionRatioText.set("");
 
-        activeExecutionHandle = transcodeUseCase.executeJob(job, this::onProgressUpdate);
-        activeExecutionHandle.completionFuture().thenAccept(this::onCompleted);
+        AsyncHelper.supplyAsync(
+                () -> {
+                    FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(ffmpegPath);
+                    return operation.validate(media, caps);
+                },
+                validationErrors -> {
+                    if (!validationErrors.isEmpty()) {
+                        isProcessing.set(false);
+                        statusMessage.set("Validação falhou: " + String.join(", ", validationErrors));
+                        return;
+                    }
+                    ProcessingJob job = ProcessingJob.create(operation, input, output, media != null ? media.metadata() : null);
+                    statusMessage.set("Comprimindo vídeo...");
+                    activeExecutionHandle = transcodeUseCase.executeJob(job, this::onProgressUpdate);
+                    activeExecutionHandle.completionFuture().thenAccept(this::onCompleted);
+                },
+                err -> {
+                    isProcessing.set(false);
+                    statusMessage.set("Erro ao validar compressão: " + err.getMessage());
+                    logger.error("Failed validating compression", err);
+                }
+        );
     }
 
     public void cancelCompression() {
@@ -238,20 +297,58 @@ public final class CompressionViewModel {
 
     public void addToQueue() {
         Path input = sourceFilePath.get();
-        Path output = outputFilePath.get();
-        if (input == null || output == null) return;
+        if (input == null) return;
+
+        String rawText = outputPathText.get();
+        Path existingOut = outputFilePath.get();
+        String rawOutput = (rawText != null && !rawText.isBlank())
+                ? rawText
+                : (existingOut != null ? existingOut.toString() : "");
+        Optional<String> pathErr = OutputPathValidator.validate(input, rawOutput);
+        if (pathErr.isPresent()) {
+            statusMessage.set(pathErr.get());
+            return;
+        }
+        Path output = existingOut != null ? existingOut : Path.of(rawOutput.trim());
 
         CompressOperation operation = buildOperation();
         MediaFile media = currentMediaFile.get();
-        ProcessingJob job = ProcessingJob.create(operation, input, output, media != null ? media.metadata() : null);
+        String ffmpegPath = settingsUseCase.getSettings().ffmpegPath();
 
-        queueUseCase.addJob(job);
-        statusMessage.set("Tarefa de compressão adicionada à fila com sucesso!");
+        AsyncHelper.supplyAsync(
+                () -> {
+                    FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(ffmpegPath);
+                    return operation.validate(media, caps);
+                },
+                validationErrors -> {
+                    if (!validationErrors.isEmpty()) {
+                        statusMessage.set("Validação falhou: " + String.join(", ", validationErrors));
+                        return;
+                    }
+                    ProcessingJob job = ProcessingJob.create(operation, input, output, media != null ? media.metadata() : null);
+                    try {
+                        queueUseCase.addJob(job);
+                        statusMessage.set("Adicionado à fila: " + output.getFileName() + ". Abra a aba Fila para iniciar o processamento.");
+                    } catch (IllegalArgumentException ex) {
+                        statusMessage.set(ex.getMessage());
+                        raiseErrorAlert(ex.getMessage());
+                    }
+                },
+                err -> {
+                    statusMessage.set("Erro ao enfileirar compressão: " + err.getMessage());
+                    logger.error("Failed validating compression for queue", err);
+                }
+        );
+    }
+
+    private void raiseErrorAlert(String message) {
+        errorAlertMessage.set("");
+        errorAlertMessage.set(message != null ? message : "");
     }
 
     private void onProgressUpdate(ProcessingJob updatedJob) {
         ProcessingProgress p = updatedJob.getProgress();
-        Platform.runLater(() -> {
+        AsyncHelper.runOnUiThread(() -> {
             if (p != null) {
                 progressPercentage.set(p.percentage() / 100.0);
                 if (p.currentFps() > 0) {
@@ -269,7 +366,7 @@ public final class CompressionViewModel {
     }
 
     private void onCompleted(ProcessingJob finishedJob) {
-        Platform.runLater(() -> {
+        AsyncHelper.runOnUiThread(() -> {
             isProcessing.set(false);
             if (finishedJob.getStatus() == JobStatus.COMPLETED) {
                 compressionSuccess.set(true);
@@ -297,7 +394,7 @@ public final class CompressionViewModel {
             } else if (finishedJob.getStatus() == JobStatus.CANCELLED) {
                 statusMessage.set("Compressão cancelada pelo usuário.");
             } else {
-                statusMessage.set("Falha na compressão: " + finishedJob.getErrorMessage());
+                statusMessage.set(FailureClassifier.formatUserFriendly(finishedJob.getErrorMessage()));
             }
         });
     }
@@ -307,6 +404,7 @@ public final class CompressionViewModel {
     public ObjectProperty<MediaFile> currentMediaFileProperty() { return currentMediaFile; }
     public StringProperty originalSizeTextProperty() { return originalSizeText; }
     public ObjectProperty<Path> outputFilePathProperty() { return outputFilePath; }
+    public StringProperty outputPathTextProperty() { return outputPathText; }
     public ObjectProperty<CompressionProfile> selectedProfileProperty() { return selectedProfile; }
     public ObjectProperty<VideoCodecOption> selectedVideoCodecProperty() { return selectedVideoCodec; }
     public IntegerProperty crfValueProperty() { return crfValue; }
@@ -315,6 +413,7 @@ public final class CompressionViewModel {
     public IntegerProperty audioBitrateKbpsProperty() { return audioBitrateKbps; }
     public StringProperty commandPreviewProperty() { return commandPreview; }
     public StringProperty statusMessageProperty() { return statusMessage; }
+    public StringProperty errorAlertMessageProperty() { return errorAlertMessage; }
     public BooleanProperty isProcessingProperty() { return isProcessing; }
     public DoubleProperty progressPercentageProperty() { return progressPercentage; }
     public StringProperty currentFpsProperty() { return currentFps; }

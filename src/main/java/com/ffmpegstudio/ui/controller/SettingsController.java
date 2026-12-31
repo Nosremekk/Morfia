@@ -12,7 +12,6 @@ import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TextField;
 import javafx.scene.shape.Circle;
-import javafx.scene.shape.SVGPath;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 
@@ -137,11 +136,8 @@ public class SettingsController {
     }
 
     private void setupIcons() {
-        SVGPath autoDetectIcon = IconHelper.createIcon(IconHelper.ICON_REFRESH, "button-icon", 0.8);
-        btnAutoDetect.setGraphic(autoDetectIcon);
-
-        SVGPath testIcon = IconHelper.createIcon(IconHelper.ICON_TERMINAL, "button-icon", 0.8);
-        btnTest.setGraphic(testIcon);
+        btnAutoDetect.setGraphic(IconHelper.createIcon(IconHelper.ICON_REFRESH, "button-icon", 0.8));
+        btnTest.setGraphic(IconHelper.createIcon(IconHelper.ICON_TERMINAL, "button-icon", 0.8));
     }
 
     @FXML
@@ -157,7 +153,7 @@ public class SettingsController {
     @FXML
     public void onBrowseFfmpeg() {
         FileChooser chooser = new FileChooser();
-        chooser.setTitle("Locate FFmpeg Binary");
+        chooser.setTitle("Localizar Executável do FFmpeg");
         File selected = chooser.showOpenDialog(txtFfmpegPath.getScene().getWindow());
         if (selected != null) {
             txtFfmpegPath.setText(selected.getAbsolutePath());
@@ -168,7 +164,7 @@ public class SettingsController {
     @FXML
     public void onBrowseFfprobe() {
         FileChooser chooser = new FileChooser();
-        chooser.setTitle("Locate FFprobe Binary");
+        chooser.setTitle("Localizar Executável do FFprobe");
         File selected = chooser.showOpenDialog(txtFfprobePath.getScene().getWindow());
         if (selected != null) {
             txtFfprobePath.setText(selected.getAbsolutePath());
@@ -179,7 +175,7 @@ public class SettingsController {
     @FXML
     public void onBrowseOutput() {
         DirectoryChooser chooser = new DirectoryChooser();
-        chooser.setTitle("Select Default Output Directory");
+        chooser.setTitle("Selecionar Pasta Padrão de Saída");
         File selected = chooser.showDialog(txtOutputDir.getScene().getWindow());
         if (selected != null) {
             txtOutputDir.setText(selected.getAbsolutePath());
@@ -213,14 +209,14 @@ public class SettingsController {
     @FXML
     public void onProbeHardware() {
         btnProbeHardware.setDisable(true);
-        lblDriStatus.setText("Executando testes sintéticos de hardware (timeout 5s/encoder)...");
+        lblDriStatus.setText("Testando aceleração por placa de vídeo (GPU)...");
         AppContext.getInstance().getHardwareAccelerationService()
                 .probeAllAsync(new java.util.concurrent.atomic.AtomicBoolean(false))
                 .thenAccept(report -> javafx.application.Platform.runLater(() -> {
                     btnProbeHardware.setDisable(false);
                     String driText = report.driDevices().isEmpty()
-                            ? "Nenhum dispositivo /dev/dri encontrado."
-                            : "DRI: " + String.join(", ", report.driDevices())
+                            ? "Nenhum dispositivo de vídeo local (/dev/dri) encontrado."
+                            : "Dispositivos de vídeo: " + String.join(", ", report.driDevices())
                             + " (Acessíveis: " + report.accessibleDriDevices().size() + ")";
                     lblDriStatus.setText(driText);
 
@@ -237,7 +233,7 @@ public class SettingsController {
                 .exceptionally(ex -> {
                     javafx.application.Platform.runLater(() -> {
                         btnProbeHardware.setDisable(false);
-                        lblDriStatus.setText("Erro no teste de hardware: " + ex.getMessage());
+                        lblDriStatus.setText("Não foi possível concluir o teste da GPU: " + ex.getMessage());
                     });
                     return null;
                 });

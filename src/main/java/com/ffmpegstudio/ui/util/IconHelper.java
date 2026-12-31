@@ -1,6 +1,11 @@
 package com.ffmpegstudio.ui.util;
 
+import javafx.geometry.Pos;
+import javafx.scene.layout.StackPane;
+import javafx.scene.paint.Color;
 import javafx.scene.shape.SVGPath;
+import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.shape.StrokeLineJoin;
 
 public class IconHelper {
 
@@ -28,21 +33,37 @@ public class IconHelper {
     public static final String ICON_TRASH = "M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2";
     public static final String ICON_ARROW_UP = "M12 19V5M5 12l7-7 7 7";
     public static final String ICON_ARROW_DOWN = "M12 5v14M19 12l-7 7-7-7";
+    public static final String ICON_ARROW_RIGHT = "M5 12h14M12 5l7 7-7 7";
     public static final String ICON_PAUSE = "M6 4h4v16H6z M14 4h4v16h-4z";
     public static final String ICON_PLUS = "M12 5v14M5 12h14";
     public static final String ICON_CONCAT = "M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5";
     public static final String ICON_SUBTITLES = "M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM7 9h10M7 13h6";
     public static final String ICON_FILTERS = "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6";
     public static final String ICON_STREAMS = "M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9";
+    public static final String ICON_WIZARD = "M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5";
 
-    public static SVGPath createIcon(String pathData, String styleClass, double scale) {
+    public static StackPane createIcon(String pathData, String styleClass, double scale) {
         SVGPath svg = new SVGPath();
         svg.setContent(pathData);
+        svg.setFill(Color.TRANSPARENT);
+        svg.setStrokeWidth(1.75);
+        svg.setStrokeLineCap(StrokeLineCap.ROUND);
+        svg.setStrokeLineJoin(StrokeLineJoin.ROUND);
+        svg.getStyleClass().add("icon-svg");
         if (styleClass != null && !styleClass.isBlank()) {
             svg.getStyleClass().add(styleClass);
         }
         svg.setScaleX(scale);
         svg.setScaleY(scale);
-        return svg;
+
+        double boxSize = Math.round(24.0 * scale);
+        StackPane container = new StackPane(svg);
+        container.setAlignment(Pos.CENTER);
+        container.setMinSize(boxSize, boxSize);
+        container.setPrefSize(boxSize, boxSize);
+        container.setMaxSize(boxSize, boxSize);
+        container.setMouseTransparent(true);
+        container.getStyleClass().add("icon-container");
+        return container;
     }
 }

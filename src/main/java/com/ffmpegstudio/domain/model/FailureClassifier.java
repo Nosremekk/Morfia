@@ -42,6 +42,10 @@ public final class FailureClassifier {
             return new ClassifiedError(FailureCategory.PERMISSION_DENIED,
                     "Permissão insuficiente para ler a entrada ou gravar no destino.", raw);
         }
+        if (lower.contains("already exists")) {
+            return new ClassifiedError(FailureCategory.PERMISSION_DENIED,
+                    "O arquivo de destino já existe e não pôde ser sobrescrito.", raw);
+        }
         if (lower.contains("no space left") || lower.contains("disk full") || lower.contains("espaço")) {
             return new ClassifiedError(FailureCategory.DISK_SPACE,
                     "Espaço em disco insuficiente para concluir o arquivo de saída.", raw);
@@ -51,28 +55,46 @@ public final class FailureClassifier {
             return new ClassifiedError(FailureCategory.HARDWARE_FAILURE,
                     "A aceleração por hardware falhou ao inicializar o encoder/driver.", raw);
         }
-        if (lower.contains("unknown encoder") || lower.contains("encoder") && lower.contains("not available")
+        if (lower.contains("unknown encoder") || lower.contains("unknown decoder")
+                || (lower.contains("encoder") && lower.contains("not available"))
+                || (lower.contains("decoder") && lower.contains("not available"))
                 || lower.contains("indisponível")) {
             return new ClassifiedError(FailureCategory.CODEC_UNAVAILABLE,
                     "O codec selecionado não está disponível na instalação local do FFmpeg.", raw);
         }
-        if (lower.contains("no such filter") || lower.contains("filtro") && lower.contains("não disponível")) {
+        if (lower.contains("no such filter") || (lower.contains("filtro") && lower.contains("não disponível"))) {
             return new ClassifiedError(FailureCategory.FILTER_UNAVAILABLE,
                     "Um dos filtros solicitados não está disponível no FFmpeg local.", raw);
         }
-        if (lower.contains("could not write header") || lower.contains("incompatible") || lower.contains("incompatível")) {
+        if (lower.contains("could not write header")
+                || lower.contains("unable to find a suitable output format")
+                || lower.contains("incompatible")
+                || lower.contains("incompatível")) {
             return new ClassifiedError(FailureCategory.CONTAINER_INCOMPATIBLE,
                     "O contêiner de saída não suporta uma das faixas ou codecs selecionados.", raw);
         }
-        if (lower.contains("invalid data found") || lower.contains("moov atom not found") || lower.contains("inválido")) {
+        if (lower.contains("invalid data found")
+                || lower.contains("moov atom not found")
+                || lower.contains("does not contain any stream")
+                || lower.contains("invalid argument")
+                || lower.contains("inválido")) {
             return new ClassifiedError(FailureCategory.INVALID_FILE,
-                    "O arquivo de entrada parece estar corrompido ou em formato inválido.", raw);
+                    "O arquivo de entrada parece estar corrompido, sem faixas compatíveis ou em formato inválido.", raw);
         }
         if (lower.contains("cancel") || lower.contains("interromp")) {
             return new ClassifiedError(FailureCategory.INTERRUPTED,
                     "A operação foi interrompida antes da conclusão.", raw);
         }
+        if (lower.contains("conversion failed")) {
+            return new ClassifiedError(FailureCategory.INTERNAL_ERROR,
+                    "A conversão falhou durante o processamento pelo FFmpeg.", raw);
+        }
         return new ClassifiedError(FailureCategory.INTERNAL_ERROR,
                 "Ocorreu uma falha durante o processamento multimídia.", raw);
+    }
+
+    public static String formatUserFriendly(String rawMessage) {
+        ClassifiedError classified = classify(rawMessage);
+        return classified.category().label() + ": " + classified.friendlyMessage();
     }
 }

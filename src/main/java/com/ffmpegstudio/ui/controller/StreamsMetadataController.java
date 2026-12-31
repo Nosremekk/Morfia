@@ -4,10 +4,14 @@ import com.ffmpegstudio.domain.model.ChapterInfo;
 import com.ffmpegstudio.domain.model.ContainerFormat;
 import com.ffmpegstudio.domain.model.FormatUtils;
 import com.ffmpegstudio.ui.AppContext;
+import com.ffmpegstudio.ui.component.UiComponents;
+import com.ffmpegstudio.ui.util.IconHelper;
 import com.ffmpegstudio.ui.viewmodel.StreamsMetadataViewModel;
 import com.ffmpegstudio.ui.viewmodel.StreamsMetadataViewModel.StreamItem;
+import javafx.beans.binding.BooleanBinding;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -16,6 +20,7 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
@@ -46,6 +51,10 @@ public class StreamsMetadataController {
     @FXML private ProgressBar progressBar;
     @FXML private Label lblStatus;
     @FXML private Button btnCancel;
+    @FXML private Button btnQueueRemux;
+    @FXML private Button btnExecuteRemux;
+    @FXML private Button btnQueueMeta;
+    @FXML private Button btnExecuteMeta;
 
     private StreamsMetadataViewModel viewModel;
     private MainLayoutController mainController;
@@ -90,14 +99,39 @@ public class StreamsMetadataController {
             if (mf != null) lblMediaName.setText(mf.fileName());
         });
 
+        BooleanBinding actionDisabled = viewModel.isProcessingProperty().or(viewModel.currentMediaProperty().isNull());
+        btnQueueRemux.disableProperty().bind(actionDisabled);
+        btnExecuteRemux.disableProperty().bind(actionDisabled);
+        btnQueueMeta.disableProperty().bind(actionDisabled);
+        btnExecuteMeta.disableProperty().bind(actionDisabled);
+
         viewModel.isProcessingProperty().addListener((obs, o, proc) -> {
             btnCancel.setVisible(proc);
             btnCancel.setManaged(proc);
         });
 
+        viewModel.errorAlertMessageProperty().addListener((obs, oldV, newV) -> {
+            if (newV != null && !newV.isBlank()
+                    && lvStreams.getScene() != null
+                    && lvStreams.getScene().getWindow() != null
+                    && lvStreams.getScene().getWindow().isShowing()) {
+                Alert alert = new Alert(Alert.AlertType.WARNING);
+                alert.setTitle("Aviso da Fila");
+                alert.setHeaderText("Não foi possível adicionar à fila");
+                alert.setContentText(newV);
+                alert.showAndWait();
+            }
+        });
+
+        lvStreams.setPlaceholder(UiComponents.createEmptyState(
+                "Nenhuma faixa carregada",
+                "Selecione um arquivo de mídia para inspecionar, reordenar ou editar suas faixas."));
         lvStreams.setItems(viewModel.getStreamItems());
         lvStreams.setCellFactory(p -> new StreamItemCell());
 
+        lvChapters.setPlaceholder(UiComponents.createEmptyState(
+                "Nenhum capítulo encontrado",
+                "Os capítulos detectados na mídia carregada aparecerão aqui."));
         lvChapters.setItems(viewModel.getChapters());
         lvChapters.setCellFactory(p -> new ListCell<>() {
             @Override
@@ -145,14 +179,15 @@ public class StreamsMetadataController {
         private final Label lblSub = new Label();
         private final TextField txtStreamTitle = new TextField();
         private final TextField txtStreamLang = new TextField();
-        private final CheckBox chkDefault = new CheckBox("Default");
-        private final Button btnUp = new Button("▲");
-        private final Button btnDown = new Button("▼");
+        private final CheckBox chkDefault = new CheckBox("Padrão");
+        private final Button btnUp = new Button();
+        private final Button btnDown = new Button();
+        private StreamItem boundItem;
 
         StreamItemCell() {
             root.setAlignment(Pos.CENTER_LEFT);
-            lblMain.setStyle("-fx-font-weight: bold; -fx-text-fill: #f8fafc;");
-            lblSub.setStyle("-fx-font-size: 11px; -fx-text-fill: #94a3b8;");
+            lblMain.getStyleClass().add("cell-title");
+            lblSub.getStyleClass().add("cell-subtitle");
             info.getChildren().addAll(lblMain, lblSub);
             HBox.setHgrow(info, Priority.ALWAYS);
 
@@ -162,7 +197,21 @@ public class StreamsMetadataController {
             txtStreamLang.setPrefWidth(60);
 
             btnUp.getStyleClass().addAll("button-outline", "button-sm");
+            btnUp.setGraphic(IconHelper.createIcon(IconHelper.ICON_ARROW_UP, "button-icon", 0.75));
+            btnUp.setTooltip(new Tooltip("Mover faixa para cima"));
+
             btnDown.getStyleClass().addAll("button-outline", "button-sm");
+            btnDown.setGraphic(IconHelper.createIcon(IconHelper.ICON_ARROW_DOWN, "button-icon", 0.75));
+            btnDown.setTooltip(new Tooltip("Mover faixa para baixo"));
+
+            btnUp.setOnAction(e -> {
+                int idx = getIndex();
+                if (idx > 0) viewModel.moveStreamUp(idx);
+            });
+            btnDown.setOnAction(e -> {
+                int idx = getIndex();
+                if (idx >= 0) viewModel.moveStreamDown(idx);
+            });
 
             root.getChildren().addAll(chkInclude, info, txtStreamTitle, txtStreamLang, chkDefault, btnUp, btnDown);
         }
@@ -170,14 +219,17 @@ public class StreamsMetadataController {
         @Override
         protected void updateItem(StreamItem item, boolean empty) {
             super.updateItem(item, empty);
+            if (boundItem != null) {
+                chkInclude.selectedProperty().unbindBidirectional(boundItem.includedProperty());
+                txtStreamTitle.textProperty().unbindBidirectional(boundItem.titleProperty());
+                txtStreamLang.textProperty().unbindBidirectional(boundItem.languageProperty());
+                chkDefault.selectedProperty().unbindBidirectional(boundItem.defaultFlagProperty());
+                boundItem = null;
+            }
             if (empty || item == null) {
                 setGraphic(null);
                 return;
             }
-            chkInclude.selectedProperty().unbind();
-            txtStreamTitle.textProperty().unbind();
-            txtStreamLang.textProperty().unbind();
-            chkDefault.selectedProperty().unbind();
 
             lblMain.setText(String.format("0:%d [%s] %s", item.getGlobalIndex(), item.getStreamType().toUpperCase(), item.getCodecName()));
             lblSub.setText(item.getTechnicalDetails());
@@ -186,12 +238,11 @@ public class StreamsMetadataController {
             txtStreamTitle.textProperty().bindBidirectional(item.titleProperty());
             txtStreamLang.textProperty().bindBidirectional(item.languageProperty());
             chkDefault.selectedProperty().bindBidirectional(item.defaultFlagProperty());
+            boundItem = item;
 
             int idx = getIndex();
-            btnUp.setDisable(idx == 0);
-            btnDown.setDisable(idx >= viewModel.getStreamItems().size() - 1);
-            btnUp.setOnAction(e -> viewModel.moveStreamUp(idx));
-            btnDown.setOnAction(e -> viewModel.moveStreamDown(idx));
+            btnUp.setDisable(idx <= 0);
+            btnDown.setDisable(idx < 0 || idx >= viewModel.getStreamItems().size() - 1);
             setGraphic(root);
         }
     }

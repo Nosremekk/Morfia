@@ -16,7 +16,7 @@
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.ffmpegstudio.ui.controller.SetupWizardController"
             fitToWidth="true"
-            styleClass="scroll-pane">
+            styleClass="content-area">
     <VBox spacing="16">
         <padding>
             <Insets top="24" right="28" bottom="28" left="28"/>
@@ -24,7 +24,7 @@
 
         <HBox alignment="CENTER_LEFT" spacing="12">
             <VBox spacing="4" HBox.hgrow="ALWAYS">
-                <Label fx:id="lblTitle" text="Assistente de Configuração do FFmpeg" styleClass="page-title"/>
+                <Label fx:id="lblTitle" text="Assistente de Configuração do FFmpeg" styleClass="view-title"/>
                 <Label fx:id="lblStepIndicator" text="Etapa 1 de 9 — Boas-vindas" styleClass="text-secondary"/>
             </VBox>
             <Button fx:id="btnSkipForNow" text="Configurar Depois" styleClass="button-outline" onAction="#handleSkipForNow"/>
@@ -34,7 +34,7 @@
 
         <!-- Step Card -->
         <VBox spacing="14" styleClass="card">
-            <Label fx:id="lblStepHeading" text="1. Boas-vindas" styleClass="section-title"/>
+            <Label fx:id="lblStepHeading" text="1. Boas-vindas" styleClass="card-title"/>
             <Label fx:id="lblStepDescription" wrapText="true" styleClass="text-secondary"
                    text="Este aplicativo opera 100% offline e utiliza FFmpeg e FFprobe externos instalados no seu sistema. Nenhum executável é baixado automaticamente."/>
 
@@ -70,7 +70,7 @@
 
         <!-- About & License Card (KD-001 / KD-002) -->
         <VBox spacing="8" styleClass="card">
-            <Label text="Sobre o Aplicativo &amp; Licenciamento" styleClass="section-title"/>
+            <Label text="Sobre o Aplicativo &amp; Licenciamento" styleClass="card-title"/>
             <Label fx:id="lblAboutIdentity" wrapText="true"/>
             <Label fx:id="lblAboutLicense" wrapText="true" styleClass="text-secondary"/>
             <Label wrapText="true" styleClass="text-secondary"

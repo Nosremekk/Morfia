@@ -36,7 +36,6 @@ public class MainViewModel {
                 },
                 result -> {
                     boolean ready = result.ffmpeg().isAvailable();
-                    systemReady.set(ready);
                     if (ready) {
                         ffmpegVersion.set("v" + result.ffmpeg().version());
                         if (result.ffprobe().isAvailable()) {
@@ -48,10 +47,12 @@ public class MainViewModel {
                         ffmpegVersion.set("");
                         statusMessage.set("FFmpeg not detected. Please check Settings.");
                     }
+                    systemReady.set(ready);
                 },
                 error -> {
-                    systemReady.set(false);
+                    ffmpegVersion.set("");
                     statusMessage.set("Error checking executables: " + error.getMessage());
+                    systemReady.set(false);
                 }
         );
     }

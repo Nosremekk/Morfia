@@ -4,12 +4,15 @@ import com.ffmpegstudio.application.service.DiagnosticsService;
 import com.ffmpegstudio.application.service.JobQueueService;
 import com.ffmpegstudio.domain.model.JobHistoryEntry;
 import com.ffmpegstudio.domain.model.JobStatus;
+import com.ffmpegstudio.domain.model.ProcessingJob;
 import com.ffmpegstudio.infrastructure.config.JsonQueueHistoryRepository;
 import com.ffmpegstudio.ui.AppContext;
 import com.ffmpegstudio.ui.component.UiComponents;
 import com.ffmpegstudio.ui.util.AsyncHelper;
+import com.ffmpegstudio.ui.util.IconHelper;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
@@ -18,18 +21,21 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
-import java.awt.Desktop;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Optional;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicLong;
 
 public class HistoryController {
 
@@ -48,6 +54,10 @@ public class HistoryController {
     private DiagnosticsService diagnosticsService;
     private MainLayoutController mainController;
 
+    private final AtomicLong refreshGeneration = new AtomicLong(0L);
+    private volatile CompletableFuture<String> diagnosticsFuture;
+    private volatile boolean diagnosticsReady = false;
+
     public void setMainController(MainLayoutController mainController) {
         this.mainController = mainController;
     }
@@ -59,7 +69,7 @@ public class HistoryController {
         queueService = (JobQueueService) ctx.getQueueService();
         diagnosticsService = ctx.getDiagnosticsService();
 
-        cmbStatusFilter.getItems().addAll("Todos", "COMPLETED", "FAILED", "CANCELLED");
+        cmbStatusFilter.getItems().addAll("Todos", "COMPLETED", "FAILED", "CANCELLED", "INTERRUPTED");
         cmbStatusFilter.getSelectionModel().selectFirst();
         cmbStatusFilter.valueProperty().addListener((obs, o, n) -> refresh());
         txtSearch.textProperty().addListener((obs, o, n) -> refresh());
@@ -79,16 +89,37 @@ public class HistoryController {
 
     public void refresh() {
         if (historyRepo == null) return;
+        long gen = refreshGeneration.incrementAndGet();
         String q = txtSearch.getText() == null ? "" : txtSearch.getText().trim().toLowerCase();
         String st = cmbStatusFilter.getValue();
+        JsonQueueHistoryRepository repo = historyRepo;
 
-        List<JobHistoryEntry> filtered = historyRepo.loadHistory().stream()
-                .filter(e -> st == null || "Todos".equals(st) || e.status().name().equals(st))
-                .filter(e -> q.isEmpty()
-                        || (e.operationName() != null && e.operationName().toLowerCase().contains(q))
-                        || (e.outputPath() != null && e.outputPath().toLowerCase().contains(q)))
-                .toList();
-        lvHistory.getItems().setAll(filtered);
+        AsyncHelper.supplyAsync(
+                () -> {
+                    if (refreshGeneration.get() != gen) {
+                        return null;
+                    }
+                    return repo.loadHistory().stream()
+                            .filter(e -> st == null || "Todos".equals(st) || e.status().name().equals(st))
+                            .filter(e -> q.isEmpty()
+                                    || (e.operationName() != null && e.operationName().toLowerCase().contains(q))
+                                    || (e.outputPath() != null && e.outputPath().toLowerCase().contains(q)))
+                            .toList();
+                },
+                filtered -> {
+                    if (refreshGeneration.get() == gen && filtered != null) {
+                        lvHistory.getItems().setAll(filtered);
+                    }
+                },
+                err -> {
+                    if (refreshGeneration.get() == gen && isWindowShowing()) {
+                        UiComponents.showErrorWithDetails(
+                                "Erro ao Carregar Histórico",
+                                "Não foi possível carregar os registros do histórico.",
+                                err != null ? err.getMessage() : "Erro inesperado.");
+                    }
+                }
+        );
     }
 
     @FXML
@@ -96,20 +127,40 @@ public class HistoryController {
         if (UiComponents.confirmAction("Limpar Histórico",
                 "Deseja limpar todos os registros do histórico?",
                 "Esta ação remove apenas os registros de log; os arquivos multimídia no disco serão preservados.")) {
-            historyRepo.clearHistory();
-            refresh();
+            AsyncHelper.runAsync(
+                    () -> historyRepo.clearHistory(),
+                    this::refresh,
+                    err -> {
+                        if (isWindowShowing()) {
+                            UiComponents.showErrorWithDetails(
+                                    "Erro ao Limpar Histórico",
+                                    "Não foi possível limpar os registros do histórico.",
+                                    err != null ? err.getMessage() : "Erro inesperado.");
+                        }
+                    }
+            );
         }
     }
 
     @FXML
-    public void handleGenerateDiagnostics() {
+    public CompletableFuture<String> handleGenerateDiagnostics() {
         boolean includePaths = chkIncludePaths.isSelected();
+        diagnosticsReady = false;
         txtDiagnostics.setText("Gerando diagnóstico local...");
-        AsyncHelper.supplyAsync(
+        CompletableFuture<String> future = AsyncHelper.supplyAsync(
                 () -> diagnosticsService.generateReport(includePaths),
-                report -> txtDiagnostics.setText(report),
-                err -> txtDiagnostics.setText("Erro ao gerar diagnóstico: " + err.getMessage())
+                report -> {
+                    diagnosticsReady = true;
+                    txtDiagnostics.setText(report);
+                },
+                err -> {
+                    diagnosticsReady = false;
+                    String msg = err != null ? err.getMessage() : "Erro desconhecido";
+                    txtDiagnostics.setText("Erro ao gerar diagnóstico: " + msg);
+                }
         );
+        this.diagnosticsFuture = future;
+        return future;
     }
 
     @FXML
@@ -119,8 +170,34 @@ public class HistoryController {
 
     @FXML
     public void handleExportDiagnostics() {
-        if (txtDiagnostics.getText().isBlank()) {
-            handleGenerateDiagnostics();
+        if (diagnosticsReady && txtDiagnostics.getText() != null && !txtDiagnostics.getText().isBlank()) {
+            openExportDialogAndWrite(txtDiagnostics.getText());
+            return;
+        }
+        CompletableFuture<String> future = this.diagnosticsFuture;
+        if (future == null || future.isCompletedExceptionally()) {
+            future = handleGenerateDiagnostics();
+        }
+        future.whenComplete((report, throwable) -> AsyncHelper.runOnUiThread(() -> {
+            if (throwable != null || report == null || report.isBlank()) {
+                String details = throwable != null ? throwable.getMessage() : "Relatório vazio.";
+                if (isWindowShowing()) {
+                    UiComponents.showErrorWithDetails(
+                            "Erro ao Gerar Diagnóstico",
+                            "Não foi possível gerar o relatório antes da exportação.",
+                            details);
+                }
+                return;
+            }
+            diagnosticsReady = true;
+            txtDiagnostics.setText(report);
+            openExportDialogAndWrite(report);
+        }));
+    }
+
+    private void openExportDialogAndWrite(String report) {
+        if (txtDiagnostics.getScene() == null || txtDiagnostics.getScene().getWindow() == null) {
+            return;
         }
         FileChooser chooser = new FileChooser();
         chooser.setTitle("Exportar Relatório de Diagnóstico");
@@ -128,34 +205,84 @@ public class HistoryController {
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Texto (*.txt)", "*.txt"));
         File f = chooser.showSaveDialog(txtDiagnostics.getScene().getWindow());
         if (f != null) {
-            try {
-                Files.writeString(f.toPath(), txtDiagnostics.getText());
-            } catch (Exception e) {
-                UiComponents.showErrorWithDetails("Erro ao Exportar", "Não foi possível salvar o relatório.", e.getMessage());
-            }
+            Path target = f.toPath();
+            AsyncHelper.runAsync(
+                    () -> {
+                        try {
+                            Files.writeString(target, report);
+                        } catch (Exception e) {
+                            throw new RuntimeException(e);
+                        }
+                    },
+                    null,
+                    err -> {
+                        if (isWindowShowing()) {
+                            UiComponents.showErrorWithDetails(
+                                    "Erro ao Exportar",
+                                    "Não foi possível salvar o relatório.",
+                                    err != null ? err.getMessage() : "Erro inesperado.");
+                        }
+                    }
+            );
         }
+    }
+
+    private boolean isWindowShowing() {
+        return lvHistory != null
+                && lvHistory.getScene() != null
+                && lvHistory.getScene().getWindow() != null
+                && lvHistory.getScene().getWindow().isShowing();
+    }
+
+    private void showInfoAlert(String title, String header, String body) {
+        if (!isWindowShowing()) return;
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(header);
+        alert.setContentText(body);
+        alert.showAndWait();
+    }
+
+    private void showWarningAlert(String title, String header, String body) {
+        if (!isWindowShowing()) return;
+        Alert alert = new Alert(Alert.AlertType.WARNING);
+        alert.setTitle(title);
+        alert.setHeaderText(header);
+        alert.setContentText(body);
+        alert.showAndWait();
     }
 
     private class HistoryCell extends ListCell<JobHistoryEntry> {
         private final HBox root = new HBox(10);
         private final VBox info = new VBox(2);
-        private final Label lblTitle = new Label();
+        private final HBox titleRow = new HBox(6);
+        private final Label lblOperation = new Label();
+        private final Label lblOutput = new Label();
         private final Label lblDetails = new Label();
         private final Label lblBadge = new Label();
         private final Button btnOpenDir = new Button("Pasta");
         private final Button btnDup = new Button("Duplicar na Fila");
-        private final Button btnDel = new Button("✕");
+        private final Button btnDel = new Button();
 
         HistoryCell() {
             root.setAlignment(Pos.CENTER_LEFT);
-            lblTitle.setStyle("-fx-font-weight: bold;");
-            lblDetails.getStyleClass().add("text-secondary");
-            info.getChildren().addAll(lblTitle, lblDetails);
+            titleRow.setAlignment(Pos.CENTER_LEFT);
+            lblOperation.getStyleClass().add("cell-title");
+            lblOutput.getStyleClass().add("cell-title");
+            titleRow.getChildren().addAll(
+                    lblOperation,
+                    IconHelper.createIcon(IconHelper.ICON_ARROW_RIGHT, "button-icon", 0.65),
+                    lblOutput
+            );
+            lblDetails.getStyleClass().add("cell-subtitle");
+            info.getChildren().addAll(titleRow, lblDetails);
             HBox.setHgrow(info, Priority.ALWAYS);
 
             btnOpenDir.getStyleClass().addAll("button-outline", "button-sm");
             btnDup.getStyleClass().addAll("button-outline", "button-sm");
             btnDel.getStyleClass().addAll("button-danger", "button-sm");
+            btnDel.setGraphic(IconHelper.createIcon(IconHelper.ICON_STOP, "button-icon", 0.75));
+            btnDel.setTooltip(new Tooltip("Excluir registro do histórico"));
             root.getChildren().addAll(info, lblBadge, btnOpenDir, btnDup, btnDel);
         }
 
@@ -167,7 +294,8 @@ public class HistoryController {
                 return;
             }
             Path outPath = Path.of(item.outputPath());
-            lblTitle.setText(item.operationName() + " ➔ " + outPath.getFileName());
+            lblOperation.setText(item.operationName());
+            lblOutput.setText(outPath.getFileName() != null ? outPath.getFileName().toString() : item.outputPath());
             String when = item.createdAt() != null ? FMT.format(item.createdAt()) : "";
             String err = item.errorMessage() != null && !item.errorMessage().isBlank() ? " • " + item.errorMessage() : "";
             lblDetails.setText(when + " • " + item.operationDescription() + err);
@@ -175,22 +303,46 @@ public class HistoryController {
             lblBadge.setText(item.status().name());
             lblBadge.getStyleClass().removeAll("badge", "badge-success", "badge-danger", "badge-neutral", "badge-warning");
             lblBadge.getStyleClass().add("badge");
-            if (item.status() == JobStatus.COMPLETED) lblBadge.getStyleClass().add("badge-success");
-            else if (item.status() == JobStatus.FAILED) lblBadge.getStyleClass().add("badge-danger");
-            else lblBadge.getStyleClass().add("badge-neutral");
+            if (item.status() == JobStatus.COMPLETED) {
+                lblBadge.getStyleClass().add("badge-success");
+            } else if (item.status() == JobStatus.FAILED) {
+                lblBadge.getStyleClass().add("badge-danger");
+            } else if (item.status() == JobStatus.INTERRUPTED) {
+                lblBadge.getStyleClass().add("badge-warning");
+            } else {
+                lblBadge.getStyleClass().add("badge-neutral");
+            }
 
             btnOpenDir.setOnAction(e -> com.ffmpegstudio.infrastructure.platform.DesktopIntegrationService.openDirectory(outPath));
 
             btnDup.setOnAction(e -> {
-                historyRepo.reconstructJob(item).ifPresent(job -> {
-                    queueService.duplicateJob(job);
-                });
+                Optional<ProcessingJob> reconstructed = historyRepo.reconstructJob(item);
+                if (reconstructed.isEmpty()) {
+                    showWarningAlert(
+                            "Duplicação Indisponível",
+                            "Não foi possível reconstruir a operação do histórico.",
+                            "Esta operação não possui snapshot serializado compatível para duplicação na fila.");
+                    return;
+                }
+                try {
+                    ProcessingJob duplicated = queueService.duplicateJob(reconstructed.get());
+                    showInfoAlert(
+                            "Tarefa Duplicada",
+                            "Operação adicionada à fila com sucesso.",
+                            "Destino: " + duplicated.getTargetOutputPath().getFileName());
+                } catch (IllegalArgumentException ex) {
+                    showWarningAlert(
+                            "Colisão na Fila",
+                            "Não foi possível duplicar a tarefa na fila.",
+                            ex.getMessage());
+                }
             });
 
-            btnDel.setOnAction(e -> {
-                historyRepo.deleteHistoryEntry(item.id());
-                refresh();
-            });
+            btnDel.setOnAction(e -> AsyncHelper.runAsync(
+                    () -> historyRepo.deleteHistoryEntry(item.id()),
+                    HistoryController.this::refresh,
+                    err2 -> showWarningAlert("Erro ao Excluir", "Não foi possível excluir o registro.", err2.getMessage())
+            ));
 
             setGraphic(root);
         }

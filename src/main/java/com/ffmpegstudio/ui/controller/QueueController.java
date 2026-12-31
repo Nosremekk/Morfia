@@ -5,22 +5,23 @@ import com.ffmpegstudio.domain.model.JobStatus;
 import com.ffmpegstudio.domain.model.ProcessingJob;
 import com.ffmpegstudio.domain.model.ProcessingProgress;
 import com.ffmpegstudio.ui.AppContext;
+import com.ffmpegstudio.ui.component.UiComponents;
 import com.ffmpegstudio.ui.util.IconHelper;
 import com.ffmpegstudio.ui.viewmodel.QueueViewModel;
-import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.SVGPath;
 import javafx.stage.FileChooser;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -55,7 +56,11 @@ public class QueueController {
     @FXML
     public void initialize() {
         AppContext context = AppContext.getInstance();
-        viewModel = new QueueViewModel(context.getQueueService(), context.getPresetService());
+        viewModel = new QueueViewModel(
+                context.getQueueService(),
+                context.getPresetService(),
+                context.getAnalyzeMediaService()
+        );
 
         setupPresetsComboBox();
         setupListView();
@@ -73,29 +78,55 @@ public class QueueController {
         lblSummaryStatus.textProperty().bind(viewModel.statusSummaryProperty());
         progressAggregate.progressProperty().bind(viewModel.aggregateProgressProperty());
 
-        viewModel.aggregateProgressProperty().addListener((obs, oldV, p) -> {
-            int pct = (int) Math.round(p.doubleValue() * 100);
-            lblProgressPercent.setText(pct + "%");
-        });
+        updateAggregatePercentLabel(viewModel.aggregateProgressProperty().get());
+        viewModel.aggregateProgressProperty().addListener((obs, oldV, p) ->
+                updateAggregatePercentLabel(p != null ? p.doubleValue() : 0.0));
 
-        viewModel.totalJobsCountProperty().addListener((obs, oldV, total) -> {
-            lblJobsCount.setText(total + " tarefas");
-        });
+        lblJobsCount.setText(viewModel.totalJobsCountProperty().get() + " tarefas");
+        viewModel.totalJobsCountProperty().addListener((obs, oldV, total) ->
+                lblJobsCount.setText(total + " tarefas"));
 
-        viewModel.isRunningProperty().addListener((obs, oldV, running) -> {
-            if (Boolean.TRUE.equals(running)) {
-                btnStartPause.setText("Pausar Fila");
-                btnStartPause.getStyleClass().removeAll("button-success", "button-outline");
-                btnStartPause.getStyleClass().add("button-outline");
-            } else {
-                btnStartPause.setText("Iniciar Fila");
-                btnStartPause.getStyleClass().removeAll("button-success", "button-outline");
-                btnStartPause.getStyleClass().add("button-success");
+        updateStartPauseButton(viewModel.isRunningProperty().get());
+        viewModel.isRunningProperty().addListener((obs, oldV, running) ->
+                updateStartPauseButton(Boolean.TRUE.equals(running)));
+
+        viewModel.updateTickProperty().addListener((obs, oldV, newV) -> lvQueueJobs.refresh());
+
+        viewModel.errorAlertMessageProperty().addListener((obs, oldV, msg) -> {
+            if (msg != null && !msg.isBlank()
+                    && lvQueueJobs.getScene() != null
+                    && lvQueueJobs.getScene().getWindow() != null
+                    && lvQueueJobs.getScene().getWindow().isShowing()) {
+                Alert alert = new Alert(Alert.AlertType.WARNING);
+                alert.setTitle("Aviso da Fila");
+                alert.setHeaderText("Não foi possível adicionar tarefa(s) à fila");
+                alert.setContentText(msg);
+                alert.showAndWait();
             }
         });
     }
 
+    private void updateAggregatePercentLabel(double rawProgress) {
+        int pct = Math.clamp((int) Math.round(rawProgress * 100.0), 0, 100);
+        lblProgressPercent.setText(pct + "%");
+    }
+
+    private void updateStartPauseButton(boolean running) {
+        if (running) {
+            btnStartPause.setText("Pausar Fila");
+            btnStartPause.getStyleClass().removeAll("button-success", "button-outline");
+            btnStartPause.getStyleClass().add("button-outline");
+        } else {
+            btnStartPause.setText("Iniciar Fila");
+            btnStartPause.getStyleClass().removeAll("button-success", "button-outline");
+            btnStartPause.getStyleClass().add("button-success");
+        }
+    }
+
     private void setupListView() {
+        lvQueueJobs.setPlaceholder(UiComponents.createEmptyState(
+                "Fila de processamento vazia",
+                "Adicione arquivos em lote acima ou envie tarefas das outras ferramentas para processar em sequência."));
         lvQueueJobs.setItems(viewModel.getJobsList());
         lvQueueJobs.setCellFactory(param -> new QueueJobListCell());
     }
@@ -138,30 +169,71 @@ public class QueueController {
     private class QueueJobListCell extends ListCell<ProcessingJob> {
         private final HBox root = new HBox(12);
         private final VBox infoBox = new VBox(4);
-        private final Label lblFiles = new Label();
+        private final HBox filesRow = new HBox(6);
+        private final Label lblInputFile = new Label();
+        private final Label lblOutputFile = new Label();
         private final Label lblOperation = new Label();
         private final Label lblStatusBadge = new Label();
         private final ProgressBar jobProgress = new ProgressBar(0.0);
-        private final Button btnUp = new Button("▲");
-        private final Button btnDown = new Button("▼");
-        private final Button btnAction = new Button("✕");
+        private final Button btnUp = new Button();
+        private final Button btnDown = new Button();
+        private final Button btnAction = new Button();
+        private final Tooltip tipCancel = new Tooltip("Cancelar tarefa em execução");
+        private final Tooltip tipRemove = new Tooltip("Remover tarefa da fila");
 
         QueueJobListCell() {
             root.setAlignment(Pos.CENTER_LEFT);
-            root.setStyle("-fx-padding: 8 10; -fx-background-color: transparent;");
+            root.setPadding(new Insets(8, 10, 8, 10));
 
-            lblFiles.setStyle("-fx-font-weight: bold; -fx-text-fill: #f8fafc;");
-            lblOperation.setStyle("-fx-font-size: 11px; -fx-text-fill: #94a3b8;");
+            filesRow.setAlignment(Pos.CENTER_LEFT);
+            lblInputFile.getStyleClass().add("cell-title");
+            lblOutputFile.getStyleClass().add("cell-title");
+            filesRow.getChildren().addAll(
+                    lblInputFile,
+                    IconHelper.createIcon(IconHelper.ICON_ARROW_RIGHT, "button-icon", 0.65),
+                    lblOutputFile
+            );
+            lblOperation.getStyleClass().add("cell-subtitle");
 
-            infoBox.getChildren().addAll(lblFiles, lblOperation);
+            infoBox.getChildren().addAll(filesRow, lblOperation);
             HBox.setHgrow(infoBox, Priority.ALWAYS);
 
             jobProgress.setPrefWidth(120);
             jobProgress.setPrefHeight(6);
 
             btnUp.getStyleClass().addAll("button-outline", "button-sm");
+            btnUp.setGraphic(IconHelper.createIcon(IconHelper.ICON_ARROW_UP, "button-icon", 0.75));
+            btnUp.setTooltip(new Tooltip("Mover para cima"));
+
             btnDown.getStyleClass().addAll("button-outline", "button-sm");
+            btnDown.setGraphic(IconHelper.createIcon(IconHelper.ICON_ARROW_DOWN, "button-icon", 0.75));
+            btnDown.setTooltip(new Tooltip("Mover para baixo"));
+
             btnAction.getStyleClass().addAll("button-danger", "button-sm");
+            btnAction.setGraphic(IconHelper.createIcon(IconHelper.ICON_STOP, "button-icon", 0.75));
+            btnAction.setTooltip(tipRemove);
+
+            btnUp.setOnAction(e -> {
+                ProcessingJob item = getItem();
+                if (item != null) {
+                    viewModel.moveUp(item.getId());
+                }
+            });
+            btnDown.setOnAction(e -> {
+                ProcessingJob item = getItem();
+                if (item != null) {
+                    viewModel.moveDown(item.getId());
+                }
+            });
+            btnAction.setOnAction(e -> {
+                ProcessingJob item = getItem();
+                if (item == null) return;
+                if (item.getStatus() == JobStatus.RUNNING) {
+                    viewModel.cancelJob(item.getId());
+                } else {
+                    viewModel.removeJob(item.getId());
+                }
+            });
 
             HBox controlsBox = new HBox(6, jobProgress, lblStatusBadge, btnUp, btnDown, btnAction);
             controlsBox.setAlignment(Pos.CENTER_RIGHT);
@@ -181,7 +253,8 @@ public class QueueController {
 
             String inName = job.getInputFile() != null ? job.getInputFile().getFileName().toString() : "Arquivo";
             String outName = job.getOutputFile() != null ? job.getOutputFile().getFileName().toString() : "Saída";
-            lblFiles.setText(inName + " ➔ " + outName);
+            lblInputFile.setText(inName);
+            lblOutputFile.setText(outName);
 
             String opName = job.getOperation() != null ? job.getOperation().name() : "Operação";
             lblOperation.setText(opName);
@@ -193,17 +266,17 @@ public class QueueController {
 
             switch (status) {
                 case PENDING -> lblStatusBadge.getStyleClass().add("badge-neutral");
-                case RUNNING -> lblStatusBadge.getStyleClass().add("badge-warning");
+                case RUNNING, INTERRUPTED -> lblStatusBadge.getStyleClass().add("badge-warning");
                 case COMPLETED -> lblStatusBadge.getStyleClass().add("badge-success");
                 case FAILED -> lblStatusBadge.getStyleClass().add("badge-danger");
                 case CANCELLED -> lblStatusBadge.getStyleClass().add("badge-neutral");
             }
 
             ProcessingProgress p = job.getProgress();
-            if (p != null) {
-                jobProgress.setProgress(p.percentage() / 100.0);
-            } else if (status == JobStatus.COMPLETED) {
+            if (status == JobStatus.COMPLETED) {
                 jobProgress.setProgress(1.0);
+            } else if (p != null) {
+                jobProgress.setProgress(Math.clamp(p.percentage() / 100.0, 0.0, 1.0));
             } else {
                 jobProgress.setProgress(0.0);
             }
@@ -214,16 +287,9 @@ public class QueueController {
             btnUp.setDisable(!isPending);
             btnDown.setDisable(!isPending);
 
-            btnUp.setOnAction(e -> viewModel.moveUp(job.getId()));
-            btnDown.setOnAction(e -> viewModel.moveDown(job.getId()));
-
-            if (isRunning) {
-                btnAction.setText("Parar");
-                btnAction.setOnAction(e -> viewModel.cancelJob(job.getId()));
-            } else {
-                btnAction.setText("✕");
-                btnAction.setOnAction(e -> viewModel.removeJob(job.getId()));
-            }
+            btnAction.setDisable(false);
+            btnAction.setText(isRunning ? "Parar" : null);
+            btnAction.setTooltip(isRunning ? tipCancel : tipRemove);
 
             setGraphic(root);
         }

@@ -10,17 +10,26 @@ import javafx.application.Platform;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
+import javafx.scene.control.DialogPane;
 import javafx.stage.Stage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
 
 public class FFmpegStudioApp extends Application {
     private static final Logger logger = LoggerFactory.getLogger(FFmpegStudioApp.class);
 
     public static final String APP_NAME = com.ffmpegstudio.domain.model.AppIdentity.DISPLAY_NAME;
     public static final String APP_VERSION = com.ffmpegstudio.domain.model.AppIdentity.VERSION;
+
+    private static final String BASE_CSS = "/com/ffmpegstudio/css/base.css";
+    private static final String DARK_THEME_CSS = "/com/ffmpegstudio/css/dark-theme.css";
+    private static final String LIGHT_THEME_CSS = "/com/ffmpegstudio/css/light-theme.css";
+
+    private static volatile List<String> activeStylesheets = resolveStylesheets("DARK");
 
     @Override
     public void start(Stage primaryStage) {
@@ -50,12 +59,12 @@ public class FFmpegStudioApp extends Application {
             primaryStage.setScene(scene);
 
             primaryStage.setOnCloseRequest(event -> {
-                int activeJobs = context.getQueueService().getActiveJobsCount();
-                if (activeJobs > 0) {
+                int activeOperations = context.getTotalActiveOperationsCount();
+                if (activeOperations > 0) {
                     event.consume();
                     boolean confirmExit = UiComponents.confirmAction(
                             I18n.get("shutdown.title"),
-                            I18n.format("shutdown.header", activeJobs),
+                            I18n.format("shutdown.header", activeOperations),
                             I18n.get("shutdown.content")
                     );
                     if (confirmExit) {
@@ -77,15 +86,33 @@ public class FFmpegStudioApp extends Application {
     }
 
     public static void applyTheme(Scene scene, String theme) {
+        List<String> stylesheets = resolveStylesheets(theme);
+        activeStylesheets = stylesheets;
         if (scene == null) return;
-        scene.getStylesheets().clear();
-        String cssPath = "LIGHT".equalsIgnoreCase(theme)
-                ? "/com/ffmpegstudio/css/light-theme.css"
-                : "/com/ffmpegstudio/css/dark-theme.css";
-        var url = FFmpegStudioApp.class.getResource(cssPath);
-        if (url != null) {
-            scene.getStylesheets().add(url.toExternalForm());
+        scene.getStylesheets().setAll(stylesheets);
+    }
+
+    public static List<String> getActiveStylesheets() {
+        return activeStylesheets;
+    }
+
+    public static void applyActiveTheme(DialogPane pane) {
+        if (pane == null) return;
+        pane.getStylesheets().setAll(activeStylesheets);
+    }
+
+    private static List<String> resolveStylesheets(String theme) {
+        List<String> sheets = new ArrayList<>(2);
+        var baseUrl = FFmpegStudioApp.class.getResource(BASE_CSS);
+        if (baseUrl != null) {
+            sheets.add(baseUrl.toExternalForm());
         }
+        String themePath = "LIGHT".equalsIgnoreCase(theme) ? LIGHT_THEME_CSS : DARK_THEME_CSS;
+        var themeUrl = FFmpegStudioApp.class.getResource(themePath);
+        if (themeUrl != null) {
+            sheets.add(themeUrl.toExternalForm());
+        }
+        return List.copyOf(sheets);
     }
 
     @Override

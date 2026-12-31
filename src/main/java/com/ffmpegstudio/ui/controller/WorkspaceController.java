@@ -8,7 +8,9 @@ import com.ffmpegstudio.domain.model.WorkspaceMedia.MediaKind;
 import com.ffmpegstudio.ui.AppContext;
 import com.ffmpegstudio.ui.component.UiComponents;
 import com.ffmpegstudio.ui.util.AsyncHelper;
-import javafx.application.Platform;
+import com.ffmpegstudio.ui.util.IconHelper;
+import javafx.beans.property.BooleanProperty;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
@@ -19,6 +21,7 @@ import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -26,7 +29,6 @@ import javafx.scene.layout.VBox;
 import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 
-import java.awt.Desktop;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
@@ -42,15 +44,27 @@ public class WorkspaceController {
 
     private MediaLibraryService libraryService;
     private MainLayoutController mainController;
+    private final BooleanProperty engineReady = new SimpleBooleanProperty(false);
 
     public void setMainController(MainLayoutController mainController) {
         this.mainController = mainController;
+        if (mainController != null) {
+            engineReady.unbind();
+            engineReady.bind(mainController.engineReadyProperty());
+        } else {
+            engineReady.unbind();
+            engineReady.set(false);
+        }
+        if (lvLibrary != null) {
+            lvLibrary.refresh();
+        }
     }
 
     @FXML
     public void initialize() {
         libraryService = AppContext.getInstance().getMediaLibraryService();
-        libraryService.addListener(() -> Platform.runLater(this::refreshList));
+        libraryService.addListener(() -> AsyncHelper.runOnUiThread(this::refreshList));
+        engineReady.addListener((obs, o, n) -> lvLibrary.refresh());
 
         cmbKindFilter.getItems().addAll("Todos", "Vídeo", "Áudio", "Imagem");
         cmbKindFilter.getSelectionModel().selectFirst();
@@ -111,17 +125,28 @@ public class WorkspaceController {
                 } catch (Exception e) {
                     throw new RuntimeException(e);
                 }
-            }, res -> refreshList(), null);
+            }, res -> refreshList(), err -> showLibraryError("Erro ao Importar Pasta", err));
         }
     }
 
     @FXML
     public void handleRefreshFiles() {
-        AsyncHelper.runAsync(() -> libraryService.refreshAndValidateFiles(), this::refreshList, null);
+        AsyncHelper.runAsync(() -> libraryService.refreshAndValidateFiles(), this::refreshList,
+                err -> showLibraryError("Erro ao Validar Arquivos", err));
     }
 
     private void importFilesAsync(List<Path> paths) {
-        AsyncHelper.supplyAsync(() -> libraryService.importFiles(paths), res -> refreshList(), null);
+        AsyncHelper.supplyAsync(() -> libraryService.importFiles(paths), res -> refreshList(),
+                err -> showLibraryError("Erro ao Importar Arquivos", err));
+    }
+
+    private void showLibraryError(String title, Throwable err) {
+        if (lvLibrary != null && lvLibrary.getScene() != null
+                && lvLibrary.getScene().getWindow() != null
+                && lvLibrary.getScene().getWindow().isShowing()) {
+            String details = err != null && err.getMessage() != null ? err.getMessage() : "Erro inesperado.";
+            UiComponents.showErrorWithDetails(title, "Não foi possível concluir a operação na biblioteca.", details);
+        }
     }
 
     private void refreshList() {
@@ -144,12 +169,12 @@ public class WorkspaceController {
         private final Button btnConv = new Button("Converter");
         private final Button btnComp = new Button("Comprimir");
         private final Button btnFilt = new Button("Filtros");
-        private final Button btnRemove = new Button("✕");
+        private final Button btnRemove = new Button();
 
         LibraryCell() {
             root.setAlignment(Pos.CENTER_LEFT);
-            lblName.setStyle("-fx-font-weight: bold;");
-            lblMeta.getStyleClass().add("text-secondary");
+            lblName.getStyleClass().add("cell-title");
+            lblMeta.getStyleClass().add("cell-subtitle");
             info.getChildren().addAll(lblName, lblMeta);
             HBox.setHgrow(info, Priority.ALWAYS);
 
@@ -157,6 +182,8 @@ public class WorkspaceController {
             btnComp.getStyleClass().addAll("button-outline", "button-sm");
             btnFilt.getStyleClass().addAll("button-outline", "button-sm");
             btnRemove.getStyleClass().addAll("button-danger", "button-sm");
+            btnRemove.setGraphic(IconHelper.createIcon(IconHelper.ICON_STOP, "button-icon", 0.75));
+            btnRemove.setTooltip(new Tooltip("Remover referência da biblioteca"));
             root.getChildren().addAll(info, btnConv, btnComp, btnFilt, btnRemove);
         }
 
@@ -178,9 +205,10 @@ public class WorkspaceController {
                     : "-";
             lblMeta.setText(FormatUtils.formatFileSize(item.fileSizeBytes()) + " • " + dur + " • " + item.path().getParent());
 
-            btnConv.setDisable(item.missingOnDisk());
-            btnComp.setDisable(item.missingOnDisk());
-            btnFilt.setDisable(item.missingOnDisk());
+            boolean toolDisabled = !engineReady.get() || item.missingOnDisk();
+            btnConv.setDisable(toolDisabled);
+            btnComp.setDisable(toolDisabled);
+            btnFilt.setDisable(toolDisabled);
 
             btnConv.setOnAction(e -> { if (mainController != null) mainController.openFileInConverter(item.path()); });
             btnComp.setOnAction(e -> { if (mainController != null) mainController.openFileInCompression(item.path()); });
@@ -189,10 +217,13 @@ public class WorkspaceController {
 
             ContextMenu menu = new ContextMenu();
             MenuItem miTools = new MenuItem("Abrir em Ferramentas (Áudio/Trim/GIF)");
+            miTools.setDisable(toolDisabled);
             miTools.setOnAction(e -> { if (mainController != null) mainController.openFileInTools(item.path()); });
             MenuItem miSubs = new MenuItem("Abrir em Legendas");
+            miSubs.setDisable(toolDisabled);
             miSubs.setOnAction(e -> { if (mainController != null) mainController.openFileInSubtitles(item.path()); });
             MenuItem miStreams = new MenuItem("Abrir em Streams & Metadados");
+            miStreams.setDisable(toolDisabled);
             miStreams.setOnAction(e -> { if (mainController != null) mainController.openFileInStreams(item.path()); });
             MenuItem miFolder = new MenuItem("Abrir Pasta Original");
             miFolder.setOnAction(e -> com.ffmpegstudio.infrastructure.platform.DesktopIntegrationService.openDirectory(item.path()));

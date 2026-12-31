@@ -21,6 +21,7 @@ import javafx.stage.FileChooser;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * 9-step guided setup wizard for external FFmpeg & FFprobe configuration (KD-004)
@@ -49,6 +50,7 @@ public class SetupWizardController {
     private ManageSettingsUseCase settingsUseCase;
     private DetectCapabilitiesUseCase capabilitiesUseCase;
     private int currentStep = 1;
+    private final AtomicLong stepGeneration = new AtomicLong(0L);
 
     public void setMainController(MainLayoutController mainController) {
         this.mainController = mainController;
@@ -124,6 +126,7 @@ public class SetupWizardController {
     }
 
     private void renderStep() {
+        stepGeneration.incrementAndGet();
         stepProgress.setProgress((double) currentStep / TOTAL_STEPS);
         btnPrev.setDisable(currentStep == 1);
         btnNext.setText(currentStep == TOTAL_STEPS ? "Concluir e Salvar" : "Próximo");
@@ -209,28 +212,48 @@ public class SetupWizardController {
         );
     }
 
-    private void autoDiscoverExecutables() {
-        ExecutableResolver resolver = ExecutableResolver.current();
-        Optional<ExecutableResolver.ResolvedExecutable> ff = resolver.resolve("ffmpeg", txtFfmpegPath.getText());
-        Optional<ExecutableResolver.ResolvedExecutable> fp = resolver.resolve("ffprobe", txtFfprobePath.getText());
+    private record DiscoveryResult(
+            Optional<ExecutableResolver.ResolvedExecutable> ffmpeg,
+            Optional<ExecutableResolver.ResolvedExecutable> ffprobe
+    ) {}
 
-        StringBuilder sb = new StringBuilder();
-        if (ff.isPresent()) {
-            txtFfmpegPath.setText(ff.get().path().toString());
-            sb.append("FFmpeg encontrado: ").append(ff.get().path()).append(" (").append(ff.get().source()).append(")\n");
-        } else {
-            sb.append("FFmpeg NÃO encontrado automaticamente.\n");
-        }
-        if (fp.isPresent()) {
-            txtFfprobePath.setText(fp.get().path().toString());
-            sb.append("FFprobe encontrado: ").append(fp.get().path()).append(" (").append(fp.get().source()).append(")\n");
-        } else {
-            sb.append("FFprobe NÃO encontrado automaticamente.\n");
-        }
-        txtDetailsOutput.setText(sb.toString());
+    private void autoDiscoverExecutables() {
+        long gen = stepGeneration.incrementAndGet();
+        String configuredFfmpeg = txtFfmpegPath.getText();
+        String configuredFfprobe = txtFfprobePath.getText();
+        txtDetailsOutput.setText("Buscando executáveis FFmpeg e FFprobe...");
+
+        AsyncHelper.supplyAsync(() -> {
+            ExecutableResolver resolver = ExecutableResolver.current();
+            Optional<ExecutableResolver.ResolvedExecutable> ff = resolver.resolve("ffmpeg", configuredFfmpeg);
+            Optional<ExecutableResolver.ResolvedExecutable> fp = resolver.resolve("ffprobe", configuredFfprobe);
+            return new DiscoveryResult(ff, fp);
+        }, res -> {
+            if (stepGeneration.get() != gen) return;
+            StringBuilder sb = new StringBuilder();
+            if (res.ffmpeg().isPresent()) {
+                txtFfmpegPath.setText(res.ffmpeg().get().path().toString());
+                sb.append("FFmpeg encontrado: ").append(res.ffmpeg().get().path())
+                        .append(" (").append(res.ffmpeg().get().source()).append(")\n");
+            } else {
+                sb.append("FFmpeg NÃO encontrado automaticamente.\n");
+            }
+            if (res.ffprobe().isPresent()) {
+                txtFfprobePath.setText(res.ffprobe().get().path().toString());
+                sb.append("FFprobe encontrado: ").append(res.ffprobe().get().path())
+                        .append(" (").append(res.ffprobe().get().source()).append(")\n");
+            } else {
+                sb.append("FFprobe NÃO encontrado automaticamente.\n");
+            }
+            txtDetailsOutput.setText(sb.toString());
+        }, err -> {
+            if (stepGeneration.get() != gen) return;
+            txtDetailsOutput.setText("Falha na busca automática: " + err.getMessage());
+        });
     }
 
     private void verifyVersions() {
+        long gen = stepGeneration.incrementAndGet();
         String ffPath = txtFfmpegPath.getText().trim();
         String fpPath = txtFfprobePath.getText().trim();
         txtDetailsOutput.setText("Verificando versões...");
@@ -239,10 +262,19 @@ public class SetupWizardController {
             var fpInfo = capabilitiesUseCase.checkFFprobe(fpPath);
             return "FFmpeg funcional: " + (ffInfo.isAvailable() ? "SIM (" + ffInfo.version() + ")" : "NÃO") + "\n"
                     + "FFprobe funcional: " + (fpInfo.isAvailable() ? "SIM (" + fpInfo.version() + ")" : "NÃO");
-        }, txtDetailsOutput::setText, err -> txtDetailsOutput.setText("Falha ao verificar: " + err.getMessage()));
+        }, text -> {
+            if (stepGeneration.get() == gen) {
+                txtDetailsOutput.setText(text);
+            }
+        }, err -> {
+            if (stepGeneration.get() == gen) {
+                txtDetailsOutput.setText("Falha ao verificar: " + err.getMessage());
+            }
+        });
     }
 
     private void verifyCapabilities() {
+        long gen = stepGeneration.incrementAndGet();
         String ffPath = txtFfmpegPath.getText().trim();
         txtDetailsOutput.setText("Inspecionando capacidades...");
         AsyncHelper.supplyAsync(() -> {
@@ -254,7 +286,15 @@ public class SetupWizardController {
                     + "Encoders: " + caps.encoders().size() + " (H.264=" + caps.hasEncoder("libx264")
                     + ", H.265=" + caps.hasEncoder("libx265") + ", AAC=" + caps.hasEncoder("aac") + ")\n"
                     + "HW Accels reportados: " + caps.hardwareAccelerators();
-        }, txtDetailsOutput::setText, err -> txtDetailsOutput.setText("Erro: " + err.getMessage()));
+        }, text -> {
+            if (stepGeneration.get() == gen) {
+                txtDetailsOutput.setText(text);
+            }
+        }, err -> {
+            if (stepGeneration.get() == gen) {
+                txtDetailsOutput.setText("Erro: " + err.getMessage());
+            }
+        });
     }
 
     private void showInstallInstructions() {
@@ -286,8 +326,10 @@ public class SetupWizardController {
     }
 
     private void runFinalCheck() {
+        long gen = stepGeneration.incrementAndGet();
         String ffPath = txtFfmpegPath.getText().trim();
         String fpPath = txtFfprobePath.getText().trim();
+        txtDetailsOutput.setText("Executando teste final...");
         AsyncHelper.supplyAsync(() -> {
             boolean ffOk = capabilitiesUseCase.checkFFmpeg(ffPath).isAvailable();
             boolean fpOk = capabilitiesUseCase.checkFFprobe(fpPath).isAvailable();
@@ -295,7 +337,15 @@ public class SetupWizardController {
                     + "- FFmpeg (" + ffPath + "): " + (ffOk ? "OK" : "INDISPONÍVEL") + "\n"
                     + "- FFprobe (" + fpPath + "): " + (fpOk ? "OK" : "INDISPONÍVEL") + "\n"
                     + ((ffOk && fpOk) ? "Ambiente pronto para processar mídias." : "Você ainda pode concluir e usar o aplicativo; operações de mídia ficarão desabilitadas até configurar.");
-        }, txtDetailsOutput::setText, err -> txtDetailsOutput.setText("Erro no teste final: " + err.getMessage()));
+        }, text -> {
+            if (stepGeneration.get() == gen) {
+                txtDetailsOutput.setText(text);
+            }
+        }, err -> {
+            if (stepGeneration.get() == gen) {
+                txtDetailsOutput.setText("Erro no teste final: " + err.getMessage());
+            }
+        });
     }
 
     private void persistAndFinish() {

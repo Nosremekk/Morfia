@@ -8,13 +8,19 @@ import com.ffmpegstudio.domain.model.ProcessingJob;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.nio.file.Path;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.TimeUnit;
 
 public class JobQueueService implements ManageQueueUseCase {
     private static final Logger logger = LoggerFactory.getLogger(JobQueueService.class);
@@ -25,6 +31,7 @@ public class JobQueueService implements ManageQueueUseCase {
 
     private final List<ProcessingJob> jobs = Collections.synchronizedList(new ArrayList<>());
     private final Map<String, TranscodeMediaUseCase.TranscodeExecutionHandle> activeHandles = new ConcurrentHashMap<>();
+    private final Set<CompletableFuture<ProcessingJob>> inFlightFutures = ConcurrentHashMap.newKeySet();
     private final List<QueueChangeListener> listeners = new CopyOnWriteArrayList<>();
 
     private volatile boolean isRunning = false;
@@ -101,7 +108,7 @@ public class JobQueueService implements ManageQueueUseCase {
         return historyRepository;
     }
 
-    private void persistQueueState() {
+    private synchronized void persistQueueState() {
         if (historyRepository == null) return;
         var pendingOrActive = jobs.stream()
                 .filter(j -> j.getStatus() == JobStatus.PENDING || j.getStatus() == JobStatus.RUNNING || j.getStatus() == JobStatus.INTERRUPTED)
@@ -110,7 +117,7 @@ public class JobQueueService implements ManageQueueUseCase {
         historyRepository.savePendingQueue(pendingOrActive);
     }
 
-    private void archiveFinishedJob(ProcessingJob job) {
+    private synchronized void archiveFinishedJob(ProcessingJob job) {
         if (historyRepository == null || job == null) return;
         if (job.getStatus() == JobStatus.COMPLETED || job.getStatus() == JobStatus.FAILED || job.getStatus() == JobStatus.CANCELLED) {
             historyRepository.appendHistory(historyRepository.toEntry(job, null));
@@ -121,7 +128,7 @@ public class JobQueueService implements ManageQueueUseCase {
     @Override
     public synchronized void addJob(ProcessingJob job) {
         Objects.requireNonNull(job, "job must not be null");
-        validateNoDestinationCollision(job);
+        validateNoDestinationCollision(job, new HashSet<>());
         jobs.add(job);
         persistQueueState();
         logger.info("Added job {} to queue (Total: {})", job.getId(), jobs.size());
@@ -134,11 +141,13 @@ public class JobQueueService implements ManageQueueUseCase {
     @Override
     public synchronized void addJobs(List<ProcessingJob> newJobs) {
         if (newJobs == null || newJobs.isEmpty()) return;
+        Set<Path> batchTargets = new HashSet<>();
         for (ProcessingJob job : newJobs) {
             Objects.requireNonNull(job, "job must not be null");
-            validateNoDestinationCollision(job);
-            jobs.add(job);
+            validateNoDestinationCollision(job, batchTargets);
         }
+        jobs.addAll(newJobs);
+        persistQueueState();
         logger.info("Batch added {} jobs to queue (Total: {})", newJobs.size(), jobs.size());
         notifyQueueChanged();
         if (isRunning) {
@@ -146,15 +155,19 @@ public class JobQueueService implements ManageQueueUseCase {
         }
     }
 
-    private void validateNoDestinationCollision(ProcessingJob newJob) {
-        java.nio.file.Path normalizedTarget = newJob.getTargetOutputPath().toAbsolutePath().normalize();
+    private void validateNoDestinationCollision(ProcessingJob newJob, Set<Path> batchTargets) {
+        Path normalizedTarget = newJob.getTargetOutputPath().toAbsolutePath().normalize();
         for (ProcessingJob existing : jobs) {
-            if (existing.getStatus() == JobStatus.PENDING || existing.getStatus() == JobStatus.RUNNING) {
-                java.nio.file.Path existingTarget = existing.getTargetOutputPath().toAbsolutePath().normalize();
+            JobStatus st = existing.getStatus();
+            if (st == JobStatus.PENDING || st == JobStatus.RUNNING || st == JobStatus.INTERRUPTED) {
+                Path existingTarget = existing.getTargetOutputPath().toAbsolutePath().normalize();
                 if (existingTarget.equals(normalizedTarget)) {
-                    throw new IllegalArgumentException("Colisão de destino: outra tarefa ativa ou pendente já aponta para " + normalizedTarget);
+                    throw new IllegalArgumentException("Colisão de destino: outra tarefa ativa, pendente ou interrompida já aponta para " + normalizedTarget);
                 }
             }
+        }
+        if (!batchTargets.add(normalizedTarget)) {
+            throw new IllegalArgumentException("Colisão de destino no lote: múltiplas tarefas apontam para " + normalizedTarget);
         }
     }
 
@@ -162,8 +175,9 @@ public class JobQueueService implements ManageQueueUseCase {
     public synchronized boolean removeJob(String jobId) {
         if (jobId == null) return false;
         ProcessingJob found = findJob(jobId);
-        if (found != null && found.getStatus() == JobStatus.PENDING) {
+        if (found != null && found.getStatus() != JobStatus.RUNNING && !activeHandles.containsKey(jobId)) {
             jobs.remove(found);
+            persistQueueState();
             notifyQueueChanged();
             return true;
         }
@@ -175,6 +189,7 @@ public class JobQueueService implements ManageQueueUseCase {
         int idx = indexOf(jobId);
         if (idx > 0 && jobs.get(idx).getStatus() == JobStatus.PENDING && jobs.get(idx - 1).getStatus() == JobStatus.PENDING) {
             Collections.swap(jobs, idx, idx - 1);
+            persistQueueState();
             notifyQueueChanged();
             return true;
         }
@@ -186,6 +201,7 @@ public class JobQueueService implements ManageQueueUseCase {
         int idx = indexOf(jobId);
         if (idx >= 0 && idx < jobs.size() - 1 && jobs.get(idx).getStatus() == JobStatus.PENDING && jobs.get(idx + 1).getStatus() == JobStatus.PENDING) {
             Collections.swap(jobs, idx, idx + 1);
+            persistQueueState();
             notifyQueueChanged();
             return true;
         }
@@ -215,13 +231,12 @@ public class JobQueueService implements ManageQueueUseCase {
         ProcessingJob job = findJob(jobId);
         if (job == null) return;
 
-        if (job.getStatus() == JobStatus.RUNNING) {
-            var handle = activeHandles.get(jobId);
-            if (handle != null) {
-                handle.cancel();
-            }
+        var handle = activeHandles.get(jobId);
+        if (handle != null) {
+            handle.cancel();
         } else if (job.getStatus() == JobStatus.PENDING) {
             job.cancel();
+            archiveFinishedJob(job);
             notifyJobUpdated(job);
         }
     }
@@ -231,7 +246,7 @@ public class JobQueueService implements ManageQueueUseCase {
         logger.info("Cancelling all jobs in queue...");
         pauseQueue();
 
-        // 1. Cancel active running handles
+        // 1. Cancel active handles
         List<TranscodeMediaUseCase.TranscodeExecutionHandle> handles = new ArrayList<>(activeHandles.values());
         activeHandles.clear();
         for (var handle : handles) {
@@ -246,19 +261,24 @@ public class JobQueueService implements ManageQueueUseCase {
         for (ProcessingJob job : jobs) {
             if (job.getStatus() == JobStatus.PENDING) {
                 job.cancel();
+                archiveFinishedJob(job);
                 notifyJobUpdated(job);
             }
         }
+
+        persistQueueState();
+        notifyQueueChanged();
     }
 
     @Override
     public synchronized void clearFinished() {
         jobs.removeIf(j -> j.getStatus() == JobStatus.COMPLETED || j.getStatus() == JobStatus.FAILED || j.getStatus() == JobStatus.CANCELLED);
+        persistQueueState();
         notifyQueueChanged();
     }
 
     @Override
-    public List<ProcessingJob> getAllJobs() {
+    public synchronized List<ProcessingJob> getAllJobs() {
         return List.copyOf(jobs);
     }
 
@@ -273,17 +293,36 @@ public class JobQueueService implements ManageQueueUseCase {
     }
 
     @Override
-    public double getAggregateProgress() {
+    public synchronized double getAggregateProgress() {
         if (jobs.isEmpty()) return 0.0;
         double sum = 0.0;
         for (ProcessingJob j : jobs) {
             if (j.getStatus() == JobStatus.COMPLETED) {
-                sum += 100.0;
+                sum += 1.0;
             } else if (j.getStatus() == JobStatus.RUNNING) {
-                sum += j.getProgress().percentage();
+                sum += Math.clamp(j.getProgress().percentage() / 100.0, 0.0, 1.0);
             }
         }
-        return sum / jobs.size();
+        return Math.clamp(sum / jobs.size(), 0.0, 1.0);
+    }
+
+    @Override
+    public boolean awaitActiveCancellations(Duration timeout) {
+        List<CompletableFuture<ProcessingJob>> snapshot = List.copyOf(inFlightFutures);
+        if (snapshot.isEmpty()) {
+            return true;
+        }
+        long millis = timeout != null && !timeout.isNegative() ? timeout.toMillis() : 2000L;
+        try {
+            CompletableFuture.allOf(snapshot.toArray(CompletableFuture[]::new))
+                    .get(millis, TimeUnit.MILLISECONDS);
+            return true;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return false;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private synchronized void dispatchNext() {
@@ -294,7 +333,7 @@ public class JobQueueService implements ManageQueueUseCase {
         while (activeHandles.size() < maxConcurrency) {
             ProcessingJob nextPending = null;
             for (ProcessingJob j : jobs) {
-                if (j.getStatus() == JobStatus.PENDING) {
+                if (j.getStatus() == JobStatus.PENDING && !activeHandles.containsKey(j.getId())) {
                     nextPending = j;
                     break;
                 }
@@ -319,27 +358,37 @@ public class JobQueueService implements ManageQueueUseCase {
             });
 
             activeHandles.put(jobId, handle);
+            inFlightFutures.add(handle.completionFuture());
             persistQueueState();
             notifyJobUpdated(jobToRun);
 
             handle.completionFuture().whenComplete((completedJob, throwable) -> {
-                activeHandles.remove(jobId);
+                inFlightFutures.remove(handle.completionFuture());
+                activeHandles.remove(jobId, handle);
                 ProcessingJob fin = completedJob != null ? completedJob : jobToRun;
-                archiveFinishedJob(fin);
-                notifyJobUpdated(fin);
+                try {
+                    archiveFinishedJob(fin);
+                } catch (Exception e) {
+                    logger.error("Failed to archive finished job {}", jobId, e);
+                }
+                try {
+                    notifyJobUpdated(fin);
+                } catch (Exception e) {
+                    logger.debug("Failed to notify listeners for finished job {}", jobId, e);
+                }
                 dispatchNext();
             });
         }
     }
 
-    private ProcessingJob findJob(String jobId) {
+    private synchronized ProcessingJob findJob(String jobId) {
         for (ProcessingJob j : jobs) {
             if (j.getId().equals(jobId)) return j;
         }
         return null;
     }
 
-    private int indexOf(String jobId) {
+    private synchronized int indexOf(String jobId) {
         for (int i = 0; i < jobs.size(); i++) {
             if (jobs.get(i).getId().equals(jobId)) return i;
         }

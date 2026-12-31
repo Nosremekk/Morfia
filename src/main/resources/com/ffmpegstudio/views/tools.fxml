@@ -12,6 +12,7 @@
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.TitledPane?>
 <?import javafx.scene.control.ToggleGroup?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Priority?>
@@ -26,8 +27,8 @@
     <VBox spacing="16">
         <!-- Header -->
         <VBox styleClass="view-header" spacing="4">
-            <Label text="Ferramentas Multimídia" styleClass="view-title"/>
-            <Label text="Suíte especializada para extração e normalização de áudio, cortes precisos de vídeo e exportação de GIFs e frames."
+            <Label text="Cortar, Áudio &amp; GIF" styleClass="view-title"/>
+            <Label text="Extraia e nivele áudios, corte trechos de vídeo e crie GIFs animados ou capturas de imagem."
                    styleClass="view-subtitle"/>
         </VBox>
 
@@ -44,13 +45,14 @@
             </HBox>
 
             <!-- Tools TabPane -->
-            <TabPane fx:id="toolsTabPane" tabClosingPolicy="UNAVAILABLE" styleClass="card" style="-fx-padding: 0;">
+            <TabPane fx:id="toolsTabPane" tabClosingPolicy="UNAVAILABLE" styleClass="card">
                 
                 <!-- TAB 1: ÁUDIO -->
-                <Tab text="Áudio &amp; Normalização">
-                    <VBox spacing="16" style="-fx-padding: 20;">
-                        <Label text="Extração e Tratamento de Áudio" styleClass="card-title"/>
-                        <Label text="Converta a trilha sonora, amplifique o ganho ou normalize conforme o padrão internacional EBU R128." styleClass="text-secondary"/>
+                <Tab text="Áudio &amp; Volume">
+                    <VBox spacing="16">
+                        <padding><Insets top="14"/></padding>
+                        <Label text="Extração e Ajuste de Áudio" styleClass="card-title"/>
+                        <Label text="Extraia o áudio do vídeo, ajuste o volume ou nivele automaticamente no padrão EBU R128." styleClass="text-secondary"/>
 
                         <HBox spacing="16">
                             <VBox spacing="6" HBox.hgrow="ALWAYS">
@@ -86,76 +88,78 @@
                         </HBox>
 
                         <HBox alignment="CENTER_LEFT" spacing="12" styleClass="callout, callout-info">
-                            <CheckBox fx:id="chkLoudnorm" text="Ativar Normalização EBU R128 (Loudnorm)" style="-fx-font-weight: bold; -fx-text-fill: #a5b4fc;"/>
-                            <Label text="Uniformiza o volume perceptual evitando variações bruscas entre diálogos e explosões." styleClass="text-secondary"/>
+                            <CheckBox fx:id="chkLoudnorm" text="Nivelar volume automaticamente (EBU R128)" styleClass="callout-title"/>
+                            <Label text="Equilibra automaticamente o volume entre trechos baixos e altos." styleClass="text-secondary"/>
                         </HBox>
 
                         <HBox spacing="12" alignment="CENTER_RIGHT">
-                            <Button text="Adicionar à Fila" onAction="#handleAudioAddToQueue" styleClass="button-outline"/>
-                            <Button text="Extrair / Converter Áudio" onAction="#handleAudioExecute" styleClass="button-primary"/>
+                            <Button fx:id="btnAudioQueue" text="Adicionar à Fila" onAction="#handleAudioAddToQueue" styleClass="button-outline"/>
+                            <Button fx:id="btnAudioExecute" text="Extrair / Converter Áudio" onAction="#handleAudioExecute" styleClass="button-primary"/>
                         </HBox>
                     </VBox>
                 </Tab>
 
                 <!-- TAB 2: CORTE (TRIM) -->
-                <Tab text="Corte de Vídeo (Trim)">
-                    <VBox spacing="16" style="-fx-padding: 20;">
-                        <Label text="Recorte de Trecho de Vídeo" styleClass="card-title"/>
-                        <Label text="Defina com precisão o intervalo de tempo que deseja manter." styleClass="text-secondary"/>
+                <Tab text="Corte de Vídeo">
+                    <VBox spacing="16">
+                        <padding><Insets top="14"/></padding>
+                        <Label text="Cortar Trecho de Vídeo" styleClass="card-title"/>
+                        <Label text="Defina o intervalo de tempo que deseja manter no vídeo final." styleClass="text-secondary"/>
 
                         <HBox spacing="20" alignment="CENTER_LEFT">
                             <VBox spacing="6">
                                 <Label text="Ponto Inicial (Início):" styleClass="text-secondary"/>
                                 <TextField fx:id="txtTrimStart" promptText="00:00:00.000" prefWidth="160"/>
                             </VBox>
-                            <Label text="➔" styleClass="text-muted" style="-fx-font-size: 16px;"/>
+                            <Label text="-&gt;" styleClass="text-muted"/>
                             <VBox spacing="6">
                                 <Label text="Ponto Final (Fim):" styleClass="text-secondary"/>
                                 <TextField fx:id="txtTrimEnd" promptText="00:00:10.000" prefWidth="160"/>
                             </VBox>
                             <VBox spacing="6">
                                 <Label text="Duração do Recorte:" styleClass="text-secondary"/>
-                                <Label fx:id="lblTrimDuration" text="00:00:10" styleClass="badge, badge-info" style="-fx-font-size: 13px; -fx-padding: 6 12;"/>
+                                <Label fx:id="lblTrimDuration" text="00:00:10" styleClass="badge, badge-info"/>
                             </VBox>
                         </HBox>
 
                         <VBox spacing="10">
                             <Label text="Modo de Corte:" styleClass="text-secondary"/>
                             <HBox spacing="20">
-                                <RadioButton fx:id="rbTrimFast" text="Corte Rápido (Stream Copy)" selected="true">
+                                <RadioButton fx:id="rbTrimFast" text="Corte Instantâneo (sem perda de qualidade)" selected="true">
                                     <toggleGroup>
                                         <ToggleGroup fx:id="trimModeGroup"/>
                                     </toggleGroup>
                                 </RadioButton>
-                                <RadioButton fx:id="rbTrimAccurate" text="Corte Preciso (Recodificação)" toggleGroup="$trimModeGroup"/>
+                                <RadioButton fx:id="rbTrimAccurate" text="Corte Exato (no segundo exato)" toggleGroup="$trimModeGroup"/>
                             </HBox>
                         </VBox>
 
                         <VBox fx:id="trimExplanationBox" styleClass="callout, callout-info" spacing="4">
-                            <Label fx:id="lblTrimExplainTitle" text="Corte Rápido sem Perda:" style="-fx-font-weight: bold; -fx-text-fill: #a5b4fc;"/>
-                            <Label fx:id="lblTrimExplainDesc" text="Executado instantaneamente sem recodificação (-c copy). O corte é alinhado ao keyframe (I-frame) mais próximo."
+                            <Label fx:id="lblTrimExplainTitle" text="Corte Instantâneo (sem perda de qualidade):" styleClass="callout-title"/>
+                            <Label fx:id="lblTrimExplainDesc" text="Conclui em segundos sem reconverter o vídeo. O corte é ajustado ao quadro-chave mais próximo."
                                    styleClass="text-secondary" wrapText="true"/>
                         </VBox>
 
                         <HBox spacing="12" alignment="CENTER_RIGHT">
-                            <Button text="Adicionar à Fila" onAction="#handleTrimAddToQueue" styleClass="button-outline"/>
-                            <Button text="Cortar Vídeo" onAction="#handleTrimExecute" styleClass="button-primary"/>
+                            <Button fx:id="btnTrimQueue" text="Adicionar à Fila" onAction="#handleTrimAddToQueue" styleClass="button-outline"/>
+                            <Button fx:id="btnTrimExecute" text="Cortar Vídeo" onAction="#handleTrimExecute" styleClass="button-primary"/>
                         </HBox>
                     </VBox>
                 </Tab>
 
                 <!-- TAB 3: GIFS E FRAMES -->
-                <Tab text="Imagens &amp; GIFs">
-                    <VBox spacing="20" style="-fx-padding: 20;">
+                <Tab text="GIFs &amp; Imagens">
+                    <VBox spacing="20">
+                        <padding><Insets top="14"/></padding>
 
                         <!-- GIF Section -->
                         <VBox spacing="12">
-                            <Label text="Gerador de GIF Animado" styleClass="card-title"/>
-                            <Label text="Crie GIFs otimizados com filtro de geração de paleta de duas passagens (palettegen/paletteuse)." styleClass="text-secondary"/>
+                            <Label text="Criar GIF Animado" styleClass="card-title"/>
+                            <Label text="Crie GIFs leves e com cores nítidas a partir de qualquer trecho do vídeo." styleClass="text-secondary"/>
 
                             <HBox spacing="16">
                                 <VBox spacing="6" HBox.hgrow="ALWAYS">
-                                    <Label text="Timestamp Inicial:" styleClass="text-secondary"/>
+                                    <Label text="Início do GIF:" styleClass="text-secondary"/>
                                     <TextField fx:id="txtGifStart" promptText="00:00:00"/>
                                 </VBox>
                                 <VBox spacing="6" HBox.hgrow="ALWAYS">
@@ -167,27 +171,27 @@
                                     <ComboBox fx:id="cmbGifFps" maxWidth="Infinity"/>
                                 </VBox>
                                 <VBox spacing="6" HBox.hgrow="ALWAYS">
-                                    <Label text="Largura (Resolução):" styleClass="text-secondary"/>
+                                    <Label text="Largura (pixels):" styleClass="text-secondary"/>
                                     <ComboBox fx:id="cmbGifWidth" maxWidth="Infinity"/>
                                 </VBox>
                             </HBox>
 
-                            <CheckBox fx:id="chkGifPalette" text="Otimizar cores com paleta personalizada (palettegen - recomendável para alta fidelidade)" selected="true"/>
+                            <CheckBox fx:id="chkGifPalette" text="Melhorar cores do GIF automaticamente" selected="true"/>
 
                             <HBox spacing="12" alignment="CENTER_RIGHT">
-                                <Button text="Adicionar GIF à Fila" onAction="#handleGifAddToQueue" styleClass="button-outline"/>
-                                <Button text="Gerar GIF Animado" onAction="#handleGifExecute" styleClass="button-primary"/>
+                                <Button fx:id="btnGifQueue" text="Adicionar GIF à Fila" onAction="#handleGifAddToQueue" styleClass="button-outline"/>
+                                <Button fx:id="btnGifExecute" text="Gerar GIF Animado" onAction="#handleGifExecute" styleClass="button-primary"/>
                             </HBox>
                         </VBox>
 
                         <!-- Frame Still Section -->
-                        <VBox spacing="12" style="-fx-border-color: #232838 transparent transparent transparent; -fx-border-width: 1 0 0 0; -fx-padding: 16 0 0 0;">
-                            <Label text="Captura de Frame Estático (Thumbnail)" styleClass="card-title"/>
-                            <Label text="Extraia um quadro em alta definição no instante exato especificado." styleClass="text-secondary"/>
+                        <VBox spacing="12" styleClass="section-divider">
+                            <Label text="Capturar Imagem do Vídeo" styleClass="card-title"/>
+                            <Label text="Salve uma imagem em alta definição no instante exato escolhido." styleClass="text-secondary"/>
 
                             <HBox spacing="16" alignment="CENTER_LEFT">
                                 <VBox spacing="6" prefWidth="200">
-                                    <Label text="Instante do Frame:" styleClass="text-secondary"/>
+                                    <Label text="Instante da Captura:" styleClass="text-secondary"/>
                                     <TextField fx:id="txtFrameTime" promptText="00:00:01.000"/>
                                 </VBox>
                                 <VBox spacing="6" prefWidth="160">
@@ -197,8 +201,8 @@
                                 <Region HBox.hgrow="ALWAYS"/>
                                 <VBox spacing="6" alignment="BOTTOM_RIGHT">
                                     <HBox spacing="12">
-                                        <Button text="Adicionar à Fila" onAction="#handleFrameAddToQueue" styleClass="button-outline"/>
-                                        <Button text="Capturar Frame" onAction="#handleFrameExecute" styleClass="button-primary"/>
+                                        <Button fx:id="btnFrameQueue" text="Adicionar à Fila" onAction="#handleFrameAddToQueue" styleClass="button-outline"/>
+                                        <Button fx:id="btnFrameExecute" text="Capturar Frame" onAction="#handleFrameExecute" styleClass="button-primary"/>
                                     </HBox>
                                 </VBox>
                             </HBox>
@@ -209,15 +213,12 @@
 
             </TabPane>
 
-            <!-- Command Preview Card -->
-            <VBox styleClass="card" spacing="8">
-                <HBox alignment="CENTER_LEFT" spacing="10">
-                    <Label text="Comando FFmpeg Estruturado" styleClass="card-title"/>
-                    <Region HBox.hgrow="ALWAYS"/>
-                    <Label text="Geração segura via ProcessBuilder" styleClass="text-muted"/>
-                </HBox>
-                <TextField fx:id="txtCommandPreview" editable="false" style="-fx-font-family: monospace; -fx-font-size: 11px;"/>
-            </VBox>
+            <!-- Command Preview (Collapsible) -->
+            <TitledPane text="Comando FFmpeg Equivalente" expanded="false" styleClass="titled-pane">
+                <VBox spacing="8">
+                    <TextField fx:id="txtCommandPreview" editable="false" styleClass="mono-field"/>
+                </VBox>
+            </TitledPane>
 
             <!-- Execution Status & Progress Card -->
             <VBox fx:id="progressCard" styleClass="card" spacing="12" visible="false" managed="false">

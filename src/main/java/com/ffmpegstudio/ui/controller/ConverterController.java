@@ -5,10 +5,14 @@ import com.ffmpegstudio.domain.model.ContainerFormat;
 import com.ffmpegstudio.domain.model.PresetSpeed;
 import com.ffmpegstudio.domain.model.ResolutionPreset;
 import com.ffmpegstudio.domain.model.VideoCodecOption;
+import com.ffmpegstudio.infrastructure.platform.DesktopIntegrationService;
+import com.ffmpegstudio.infrastructure.platform.PlatformInfo;
 import com.ffmpegstudio.ui.AppContext;
+import com.ffmpegstudio.ui.util.AsyncHelper;
 import com.ffmpegstudio.ui.util.IconHelper;
 import com.ffmpegstudio.ui.viewmodel.ConverterViewModel;
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -21,14 +25,18 @@ import javafx.scene.control.TextField;
 import javafx.scene.input.TransferMode;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.SVGPath;
 import javafx.stage.FileChooser;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.awt.Desktop;
 import java.io.File;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
 public class ConverterController {
+    private static final Logger logger = LoggerFactory.getLogger(ConverterController.class);
 
     @FXML private VBox mediaDropZone;
     @FXML private Label lblMediaTitle;
@@ -46,6 +54,7 @@ public class ConverterController {
     @FXML private ComboBox<com.ffmpegstudio.domain.model.ConversionPreset> comboPresets;
     @FXML private Slider sliderCrf;
     @FXML private Label lblCrfValue;
+    @FXML private Label lblCrfLegend;
 
     @FXML private TextField txtOutputPath;
     @FXML private Button btnBrowseOutput;
@@ -61,6 +70,11 @@ public class ConverterController {
     @FXML private Button btnAddToQueue;
     @FXML private Button btnConvert;
     @FXML private Button btnCancel;
+
+    @FXML private HBox resultBox;
+    @FXML private Label lblResultSummary;
+    @FXML private Button btnOpenFile;
+    @FXML private Button btnOpenFolder;
 
     @FXML private ListView<String> listLogs;
     @FXML private VBox logsContainer;
@@ -108,12 +122,23 @@ public class ConverterController {
         sliderCrf.setValue(viewModel.crfValueProperty().get());
         sliderCrf.valueProperty().addListener((obs, o, n) -> {
             if (n != null) {
-                int val = n.intValue();
-                viewModel.crfValueProperty().set(val);
-                lblCrfValue.setText(String.valueOf(val));
+                int val = (int) Math.round(n.doubleValue());
+                if (viewModel.crfValueProperty().get() != val) {
+                    viewModel.crfValueProperty().set(val);
+                }
+                updateCrfLabels(val);
             }
         });
-        lblCrfValue.setText(String.valueOf(viewModel.crfValueProperty().get()));
+        viewModel.crfValueProperty().addListener((obs, o, n) -> {
+            if (n != null) {
+                int val = n.intValue();
+                if ((int) Math.round(sliderCrf.getValue()) != val) {
+                    sliderCrf.setValue(val);
+                }
+                updateCrfLabels(val);
+            }
+        });
+        updateCrfLabels(viewModel.crfValueProperty().get());
 
         // Output destination & command preview
         txtOutputPath.textProperty().bindBidirectional(viewModel.outputPathProperty());
@@ -131,6 +156,20 @@ public class ConverterController {
         btnCancel.disableProperty().bind(viewModel.isTranscodingProperty().not());
         btnAddToQueue.disableProperty().bind(viewModel.isTranscodingProperty().or(viewModel.isMediaLoadedProperty().not()));
 
+        if (resultBox != null) {
+            resultBox.visibleProperty().bind(viewModel.conversionSuccessProperty());
+            resultBox.managedProperty().bind(viewModel.conversionSuccessProperty());
+        }
+        viewModel.lastOutputPathProperty().addListener((obs, oldV, newPath) -> {
+            if (lblResultSummary != null) {
+                if (newPath != null && newPath.getFileName() != null) {
+                    lblResultSummary.setText("Salvo em: " + newPath.getFileName());
+                } else {
+                    lblResultSummary.setText("Arquivo convertido com sucesso.");
+                }
+            }
+        });
+
         // Presets
         comboPresets.setItems(viewModel.getAvailablePresets());
         comboPresets.getSelectionModel().selectedItemProperty().addListener((obs, oldV, preset) -> {
@@ -142,19 +181,40 @@ public class ConverterController {
         // Logs
         listLogs.setItems(viewModel.getLogLines());
 
+        viewModel.errorAlertMessageProperty().addListener((obs, oldV, newV) -> {
+            if (newV != null && !newV.isBlank()
+                    && mediaDropZone.getScene() != null
+                    && mediaDropZone.getScene().getWindow() != null
+                    && mediaDropZone.getScene().getWindow().isShowing()) {
+                Alert alert = new Alert(Alert.AlertType.WARNING);
+                alert.setTitle("Aviso da Fila");
+                alert.setHeaderText("Não foi possível adicionar à fila");
+                alert.setContentText(newV);
+                alert.showAndWait();
+            }
+        });
+
         setupIcons();
         setupDragAndDrop();
     }
 
+    private void updateCrfLabels(int val) {
+        lblCrfValue.setText(String.valueOf(val));
+        if (lblCrfLegend != null) {
+            lblCrfLegend.setText("Melhor qualidade ← (" + val + ") → Menor arquivo");
+        }
+    }
+
     private void setupIcons() {
-        SVGPath playIcon = IconHelper.createIcon(IconHelper.ICON_PLAY, "button-icon", 0.8);
-        btnConvert.setGraphic(playIcon);
-
-        SVGPath stopIcon = IconHelper.createIcon(IconHelper.ICON_STOP, "button-icon", 0.8);
-        btnCancel.setGraphic(stopIcon);
-
-        SVGPath browseIcon = IconHelper.createIcon(IconHelper.ICON_FOLDER, "button-icon", 0.8);
-        btnSelectInput.setGraphic(browseIcon);
+        btnConvert.setGraphic(IconHelper.createIcon(IconHelper.ICON_PLAY, "button-icon", 0.8));
+        btnCancel.setGraphic(IconHelper.createIcon(IconHelper.ICON_STOP, "button-icon", 0.8));
+        btnSelectInput.setGraphic(IconHelper.createIcon(IconHelper.ICON_FOLDER, "button-icon", 0.8));
+        if (btnOpenFile != null) {
+            btnOpenFile.setGraphic(IconHelper.createIcon(IconHelper.ICON_PLAY, "button-icon", 0.8));
+        }
+        if (btnOpenFolder != null) {
+            btnOpenFolder.setGraphic(IconHelper.createIcon(IconHelper.ICON_FOLDER, "button-icon", 0.8));
+        }
     }
 
     private void setupDragAndDrop() {
@@ -188,10 +248,10 @@ public class ConverterController {
     @FXML
     public void onSelectInput() {
         FileChooser chooser = new FileChooser();
-        chooser.setTitle("Select Media to Transcode");
+        chooser.setTitle("Selecionar Arquivo para Converter");
         chooser.getExtensionFilters().addAll(
-                new FileChooser.ExtensionFilter("Media Files", "*.mp4", "*.mkv", "*.mov", "*.avi", "*.webm", "*.flv", "*.mp3", "*.wav"),
-                new FileChooser.ExtensionFilter("All Files", "*.*")
+                new FileChooser.ExtensionFilter("Arquivos de Mídia", "*.mp4", "*.mkv", "*.mov", "*.avi", "*.webm", "*.flv", "*.mp3", "*.wav"),
+                new FileChooser.ExtensionFilter("Todos os Arquivos", "*.*")
         );
         File selected = chooser.showOpenDialog(mediaDropZone.getScene().getWindow());
         if (selected != null) {
@@ -206,10 +266,10 @@ public class ConverterController {
     @FXML
     public void onBrowseOutput() {
         FileChooser chooser = new FileChooser();
-        chooser.setTitle("Select Output File Destination");
+        chooser.setTitle("Salvar Arquivo Convertido Como");
         ContainerFormat c = viewModel.selectedContainerProperty().get();
         String ext = "*." + (c != null ? c.extension() : "mp4");
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Target Format (" + ext + ")", ext));
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Formato de Saída (" + ext + ")", ext));
 
         File currentOut = new File(txtOutputPath.getText());
         if (currentOut.getParentFile() != null && currentOut.getParentFile().exists()) {
@@ -236,6 +296,64 @@ public class ConverterController {
     @FXML
     public void onCancelConversion() {
         viewModel.cancelConversion();
+    }
+
+    @FXML
+    public void onOpenOutputFile() {
+        Path output = resolveOutputPath();
+        if (output == null || !Files.exists(output)) {
+            return;
+        }
+        openFileSafely(output);
+    }
+
+    @FXML
+    public void onOpenOutputFolder() {
+        Path output = resolveOutputPath();
+        if (output != null) {
+            DesktopIntegrationService.openDirectory(output);
+        }
+    }
+
+    private Path resolveOutputPath() {
+        Path last = viewModel.lastOutputPathProperty().get();
+        if (last != null) {
+            return last;
+        }
+        String raw = viewModel.outputPathProperty().get();
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return Path.of(raw.trim());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private void openFileSafely(Path target) {
+        AsyncHelper.runAsync(() -> {
+            PlatformInfo platform = PlatformInfo.detect();
+            try {
+                if (platform.isLinux()) {
+                    new ProcessBuilder(List.of("xdg-open", target.toAbsolutePath().toString())).start();
+                    return;
+                }
+                if (platform.isMacOs()) {
+                    new ProcessBuilder(List.of("open", target.toAbsolutePath().toString())).start();
+                    return;
+                }
+            } catch (Exception e) {
+                logger.debug("Native file open failed for {}, trying AWT Desktop fallback", target, e);
+            }
+            try {
+                if (Desktop.isDesktopSupported()) {
+                    Desktop.getDesktop().open(target.toFile());
+                }
+            } catch (Exception e) {
+                logger.warn("Unable to open file {}", target, e);
+            }
+        }, null, null);
     }
 
     public void setMainController(MainLayoutController mainController) {

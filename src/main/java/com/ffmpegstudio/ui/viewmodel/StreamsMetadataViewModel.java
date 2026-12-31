@@ -6,11 +6,13 @@ import com.ffmpegstudio.application.port.in.TranscodeMediaUseCase;
 import com.ffmpegstudio.domain.model.AudioStream;
 import com.ffmpegstudio.domain.model.ChapterInfo;
 import com.ffmpegstudio.domain.model.ContainerFormat;
+import com.ffmpegstudio.domain.model.FailureClassifier;
 import com.ffmpegstudio.domain.model.JobStatus;
 import com.ffmpegstudio.domain.model.MediaFile;
 import com.ffmpegstudio.domain.model.MediaStream;
 import com.ffmpegstudio.domain.model.MetadataOperation;
 import com.ffmpegstudio.domain.model.OtherStream;
+import com.ffmpegstudio.domain.model.OutputPathValidator;
 import com.ffmpegstudio.domain.model.ProcessingJob;
 import com.ffmpegstudio.domain.model.ProcessingProgress;
 import com.ffmpegstudio.domain.model.StreamOperation;
@@ -18,7 +20,6 @@ import com.ffmpegstudio.domain.model.StreamOperation.StreamSelection;
 import com.ffmpegstudio.domain.model.SubtitleStream;
 import com.ffmpegstudio.domain.model.VideoStream;
 import com.ffmpegstudio.ui.util.AsyncHelper;
-import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
@@ -37,6 +38,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 public final class StreamsMetadataViewModel {
 
@@ -64,6 +66,7 @@ public final class StreamsMetadataViewModel {
 
     private final StringProperty outputPath = new SimpleStringProperty("");
     private final StringProperty statusMessage = new SimpleStringProperty("Selecione um arquivo de mídia.");
+    private final StringProperty errorAlertMessage = new SimpleStringProperty("");
     private final BooleanProperty isProcessing = new SimpleBooleanProperty(false);
     private final DoubleProperty progressPercentage = new SimpleDoubleProperty(0.0);
 
@@ -251,24 +254,31 @@ public final class StreamsMetadataViewModel {
     private void runOp(com.ffmpegstudio.domain.model.MediaOperation op) {
         MediaFile mf = currentMedia.get();
         if (mf == null || isProcessing.get()) return;
+
+        Optional<String> pathErr = OutputPathValidator.validate(mf.path(), outputPath.get());
+        if (pathErr.isPresent()) {
+            statusMessage.set(pathErr.get());
+            return;
+        }
+
         List<String> errs = op.validate(mf, null);
         if (!errs.isEmpty()) {
             statusMessage.set("Validação: " + String.join(" ", errs));
             return;
         }
-        Path out = Path.of(outputPath.get());
+        Path out = Path.of(outputPath.get().trim());
         ProcessingJob job = ProcessingJob.create(op, mf.path(), out, mf.metadata());
 
         isProcessing.set(true);
         progressPercentage.set(0.0);
         statusMessage.set("Executando: " + op.name() + "...");
 
-        activeHandle = transcodeUseCase.executeJob(job, updated -> Platform.runLater(() -> {
+        activeHandle = transcodeUseCase.executeJob(job, updated -> AsyncHelper.runOnUiThread(() -> {
             ProcessingProgress p = updated.getProgress();
             if (p != null) progressPercentage.set(p.percentage() / 100.0);
         }));
 
-        activeHandle.completionFuture().thenAccept(done -> Platform.runLater(() -> {
+        activeHandle.completionFuture().thenAccept(done -> AsyncHelper.runOnUiThread(() -> {
             isProcessing.set(false);
             if (done.getStatus() == JobStatus.COMPLETED) {
                 progressPercentage.set(1.0);
@@ -276,7 +286,7 @@ public final class StreamsMetadataViewModel {
             } else if (done.getStatus() == JobStatus.CANCELLED) {
                 statusMessage.set("Cancelado.");
             } else {
-                statusMessage.set("Erro: " + done.getErrorMessage());
+                statusMessage.set(FailureClassifier.formatUserFriendly(done.getErrorMessage()));
             }
         }));
     }
@@ -284,14 +294,31 @@ public final class StreamsMetadataViewModel {
     private void queueOp(com.ffmpegstudio.domain.model.MediaOperation op) {
         MediaFile mf = currentMedia.get();
         if (mf == null) return;
+
+        Optional<String> pathErr = OutputPathValidator.validate(mf.path(), outputPath.get());
+        if (pathErr.isPresent()) {
+            statusMessage.set(pathErr.get());
+            return;
+        }
+
         List<String> errs = op.validate(mf, null);
         if (!errs.isEmpty()) {
             statusMessage.set("Validação: " + String.join(" ", errs));
             return;
         }
-        Path out = Path.of(outputPath.get());
-        queueUseCase.addJob(ProcessingJob.create(op, mf.path(), out, mf.metadata()));
-        statusMessage.set("Adicionado à fila: " + op.name());
+        Path out = Path.of(outputPath.get().trim());
+        try {
+            queueUseCase.addJob(ProcessingJob.create(op, mf.path(), out, mf.metadata()));
+            statusMessage.set("Adicionado à fila: " + op.name());
+        } catch (IllegalArgumentException ex) {
+            statusMessage.set(ex.getMessage());
+            raiseErrorAlert(ex.getMessage());
+        }
+    }
+
+    private void raiseErrorAlert(String message) {
+        errorAlertMessage.set("");
+        errorAlertMessage.set(message != null ? message : "");
     }
 
     public void cancel() {
@@ -317,6 +344,7 @@ public final class StreamsMetadataViewModel {
     public BooleanProperty preserveChaptersProperty() { return preserveChapters; }
     public StringProperty outputPathProperty() { return outputPath; }
     public StringProperty statusMessageProperty() { return statusMessage; }
+    public StringProperty errorAlertMessageProperty() { return errorAlertMessage; }
     public BooleanProperty isProcessingProperty() { return isProcessing; }
     public DoubleProperty progressPercentageProperty() { return progressPercentage; }
 }

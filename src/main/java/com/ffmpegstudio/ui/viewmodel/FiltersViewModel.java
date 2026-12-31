@@ -8,10 +8,12 @@ import com.ffmpegstudio.application.port.in.TranscodeMediaUseCase;
 import com.ffmpegstudio.application.service.FilterPreviewService;
 import com.ffmpegstudio.domain.model.ConversionSettings;
 import com.ffmpegstudio.domain.model.FFmpegCapabilities;
+import com.ffmpegstudio.domain.model.FailureClassifier;
 import com.ffmpegstudio.domain.model.FilterOperation;
 import com.ffmpegstudio.domain.model.FormatUtils;
 import com.ffmpegstudio.domain.model.JobStatus;
 import com.ffmpegstudio.domain.model.MediaFile;
+import com.ffmpegstudio.domain.model.OutputPathValidator;
 import com.ffmpegstudio.domain.model.ProcessingJob;
 import com.ffmpegstudio.domain.model.ProcessingProgress;
 import com.ffmpegstudio.domain.model.filter.FilterGraphBuilder;
@@ -20,7 +22,6 @@ import com.ffmpegstudio.domain.model.filter.MediaFilter;
 import com.ffmpegstudio.domain.model.filter.PreviewResult;
 import com.ffmpegstudio.ui.util.AsyncHelper;
 import javafx.animation.PauseTransition;
-import javafx.application.Platform;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.DoubleProperty;
 import javafx.beans.property.ObjectProperty;
@@ -38,6 +39,8 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.concurrent.atomic.AtomicLong;
 
 public final class FiltersViewModel {
 
@@ -61,10 +64,12 @@ public final class FiltersViewModel {
     private final StringProperty impactSummary = new SimpleStringProperty("-");
     private final StringProperty outputPath = new SimpleStringProperty("");
     private final StringProperty statusMessage = new SimpleStringProperty("Selecione um arquivo de mídia.");
+    private final StringProperty errorAlertMessage = new SimpleStringProperty("");
     private final BooleanProperty isProcessing = new SimpleBooleanProperty(false);
     private final DoubleProperty progressPercentage = new SimpleDoubleProperty(0.0);
 
     private final PauseTransition previewDebounce = new PauseTransition(javafx.util.Duration.millis(250));
+    private final AtomicLong validationSeq = new AtomicLong(0);
     private TranscodeMediaUseCase.TranscodeExecutionHandle activeHandle;
 
     public FiltersViewModel(AnalyzeMediaUseCase analyzeUseCase,
@@ -142,25 +147,39 @@ public final class FiltersViewModel {
     }
 
     public void revalidateAndPreview() {
+        long seq = validationSeq.incrementAndGet();
         MediaFile mf = currentMedia.get();
-        FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(settingsUseCase.getSettings().ffmpegPath());
-        FilterValidationResult res = graphBuilder.validate(filterChain, mf, caps);
+        List<MediaFilter> snapshot = List.copyOf(filterChain);
+        String ffmpegPath = settingsUseCase.getSettings().ffmpegPath();
 
-        if (!res.errors().isEmpty()) {
-            validationSummary.set("Erros: " + String.join(" | ", res.errors()));
-        } else if (!res.warnings().isEmpty()) {
-            validationSummary.set("Avisos: " + String.join(" | ", res.warnings()));
-        } else {
-            validationSummary.set("Cadeia válida (" + filterChain.size() + " filtro(s)).");
-        }
+        AsyncHelper.supplyAsync(
+                () -> {
+                    FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(ffmpegPath);
+                    return graphBuilder.validate(snapshot, mf, caps);
+                },
+                res -> {
+                    if (validationSeq.get() != seq) return;
+                    if (!res.errors().isEmpty()) {
+                        validationSummary.set("Erros: " + String.join(" | ", res.errors()));
+                    } else if (!res.warnings().isEmpty()) {
+                        validationSummary.set("Avisos: " + String.join(" | ", res.warnings()));
+                    } else {
+                        validationSummary.set("Cadeia válida (" + snapshot.size() + " filtro(s)).");
+                    }
 
-        String dim = (res.estimatedWidth() != null && res.estimatedHeight() != null)
-                ? res.estimatedWidth() + "x" + res.estimatedHeight()
-                : "-";
-        String dur = res.estimatedDuration() != null ? FormatUtils.formatDuration(res.estimatedDuration()) : "-";
-        impactSummary.set("Saída estimada: " + dim + " • Duração: " + dur);
+                    String dim = (res.estimatedWidth() != null && res.estimatedHeight() != null)
+                            ? res.estimatedWidth() + "x" + res.estimatedHeight()
+                            : "-";
+                    String dur = res.estimatedDuration() != null ? FormatUtils.formatDuration(res.estimatedDuration()) : "-";
+                    impactSummary.set("Saída estimada: " + dim + " • Duração: " + dur);
 
-        schedulePreview();
+                    schedulePreview();
+                },
+                err -> {
+                    if (validationSeq.get() != seq) return;
+                    validationSummary.set("Erro ao validar filtros: " + err.getMessage());
+                }
+        );
     }
 
     public void schedulePreview() {
@@ -177,10 +196,10 @@ public final class FiltersViewModel {
         previewService.generatePreviewAsync(mf, ts, List.copyOf(filterChain))
                 .thenAccept(result -> {
                     if (result == null) return; // stale request discarded
-                    Platform.runLater(() -> applyPreviewResult(result));
+                    AsyncHelper.runOnUiThread(() -> applyPreviewResult(result));
                 })
                 .exceptionally(ex -> {
-                    Platform.runLater(() -> previewNotice.set("Erro na prévia: " + ex.getMessage()));
+                    AsyncHelper.runOnUiThread(() -> previewNotice.set("Erro na prévia: " + ex.getMessage()));
                     return null;
                 });
     }
@@ -199,52 +218,98 @@ public final class FiltersViewModel {
         MediaFile mf = currentMedia.get();
         if (mf == null || isProcessing.get()) return;
 
-        FilterOperation op = new FilterOperation(filterChain, ConversionSettings.defaultMp4());
-        FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(settingsUseCase.getSettings().ffmpegPath());
-        List<String> errs = op.validate(mf, caps);
-        if (!errs.isEmpty()) {
-            statusMessage.set("Validação: " + String.join(" ", errs));
+        Optional<String> pathErr = OutputPathValidator.validate(mf.path(), outputPath.get());
+        if (pathErr.isPresent()) {
+            statusMessage.set(pathErr.get());
             return;
         }
 
-        Path out = Path.of(outputPath.get());
-        ProcessingJob job = ProcessingJob.create(op, mf.path(), out, mf.metadata());
+        Path out = Path.of(outputPath.get().trim());
+        FilterOperation op = new FilterOperation(filterChain, ConversionSettings.defaultMp4());
+        String ffmpegPath = settingsUseCase.getSettings().ffmpegPath();
 
         isProcessing.set(true);
         progressPercentage.set(0.0);
-        statusMessage.set("Aplicando filtros...");
+        statusMessage.set("Validando filtros...");
 
-        activeHandle = transcodeUseCase.executeJob(job, updated -> Platform.runLater(() -> {
-            ProcessingProgress p = updated.getProgress();
-            if (p != null) progressPercentage.set(p.percentage() / 100.0);
-        }));
+        AsyncHelper.supplyAsync(
+                () -> {
+                    FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(ffmpegPath);
+                    return op.validate(mf, caps);
+                },
+                errs -> {
+                    if (!errs.isEmpty()) {
+                        isProcessing.set(false);
+                        statusMessage.set("Validação: " + String.join(" ", errs));
+                        return;
+                    }
 
-        activeHandle.completionFuture().thenAccept(done -> Platform.runLater(() -> {
-            isProcessing.set(false);
-            if (done.getStatus() == JobStatus.COMPLETED) {
-                progressPercentage.set(1.0);
-                statusMessage.set("Filtros aplicados com sucesso: " + out.getFileName());
-            } else if (done.getStatus() == JobStatus.CANCELLED) {
-                statusMessage.set("Operação cancelada.");
-            } else {
-                statusMessage.set("Erro: " + done.getErrorMessage());
-            }
-        }));
+                    ProcessingJob job = ProcessingJob.create(op, mf.path(), out, mf.metadata());
+                    statusMessage.set("Aplicando filtros...");
+
+                    activeHandle = transcodeUseCase.executeJob(job, updated -> AsyncHelper.runOnUiThread(() -> {
+                        ProcessingProgress p = updated.getProgress();
+                        if (p != null) progressPercentage.set(p.percentage() / 100.0);
+                    }));
+
+                    activeHandle.completionFuture().thenAccept(done -> AsyncHelper.runOnUiThread(() -> {
+                        isProcessing.set(false);
+                        if (done.getStatus() == JobStatus.COMPLETED) {
+                            progressPercentage.set(1.0);
+                            statusMessage.set("Filtros aplicados com sucesso: " + out.getFileName());
+                        } else if (done.getStatus() == JobStatus.CANCELLED) {
+                            statusMessage.set("Operação cancelada.");
+                        } else {
+                            statusMessage.set(FailureClassifier.formatUserFriendly(done.getErrorMessage()));
+                        }
+                    }));
+                },
+                err -> {
+                    isProcessing.set(false);
+                    statusMessage.set("Erro ao validar filtros: " + err.getMessage());
+                }
+        );
     }
 
     public void addToQueue() {
         MediaFile mf = currentMedia.get();
         if (mf == null) return;
-        FilterOperation op = new FilterOperation(filterChain, ConversionSettings.defaultMp4());
-        FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(settingsUseCase.getSettings().ffmpegPath());
-        List<String> errs = op.validate(mf, caps);
-        if (!errs.isEmpty()) {
-            statusMessage.set("Validação: " + String.join(" ", errs));
+
+        Optional<String> pathErr = OutputPathValidator.validate(mf.path(), outputPath.get());
+        if (pathErr.isPresent()) {
+            statusMessage.set(pathErr.get());
             return;
         }
-        Path out = Path.of(outputPath.get());
-        queueUseCase.addJob(ProcessingJob.create(op, mf.path(), out, mf.metadata()));
-        statusMessage.set("Pipeline de filtros adicionado à fila!");
+
+        Path out = Path.of(outputPath.get().trim());
+        FilterOperation op = new FilterOperation(filterChain, ConversionSettings.defaultMp4());
+        String ffmpegPath = settingsUseCase.getSettings().ffmpegPath();
+
+        AsyncHelper.supplyAsync(
+                () -> {
+                    FFmpegCapabilities caps = capabilitiesUseCase.getCapabilities(ffmpegPath);
+                    return op.validate(mf, caps);
+                },
+                errs -> {
+                    if (!errs.isEmpty()) {
+                        statusMessage.set("Validação: " + String.join(" ", errs));
+                        return;
+                    }
+                    try {
+                        queueUseCase.addJob(ProcessingJob.create(op, mf.path(), out, mf.metadata()));
+                        statusMessage.set("Pipeline de filtros adicionado à fila!");
+                    } catch (IllegalArgumentException ex) {
+                        statusMessage.set(ex.getMessage());
+                        raiseErrorAlert(ex.getMessage());
+                    }
+                },
+                err -> statusMessage.set("Erro ao enfileirar filtros: " + err.getMessage())
+        );
+    }
+
+    private void raiseErrorAlert(String message) {
+        errorAlertMessage.set("");
+        errorAlertMessage.set(message != null ? message : "");
     }
 
     public void cancel() {
@@ -264,6 +329,7 @@ public final class FiltersViewModel {
     public StringProperty impactSummaryProperty() { return impactSummary; }
     public StringProperty outputPathProperty() { return outputPath; }
     public StringProperty statusMessageProperty() { return statusMessage; }
+    public StringProperty errorAlertMessageProperty() { return errorAlertMessage; }
     public BooleanProperty isProcessingProperty() { return isProcessing; }
     public DoubleProperty progressPercentageProperty() { return progressPercentage; }
 }

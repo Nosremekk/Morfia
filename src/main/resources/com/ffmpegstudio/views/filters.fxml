@@ -7,10 +7,14 @@
 <?import javafx.scene.control.ProgressBar?>
 <?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Slider?>
+<?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.TitledPane?>
 <?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
+<?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 <ScrollPane fitToWidth="true" styleClass="content-area"
@@ -20,8 +24,8 @@
 
     <VBox spacing="16">
         <VBox styleClass="view-header" spacing="4">
-            <Label text="Motor de Filtros e Pré-visualização" styleClass="view-title"/>
-            <Label text="Componha cadeias ordenadas de filtros geométricos, de imagem, temporais e de áudio com prévia antes/depois."
+            <Label text="Filtros e Ajustes" styleClass="view-title"/>
+            <Label text="Aplique rotação, recorte, ajuste de cor, velocidade ou efeitos de áudio com prévia antes e depois."
                    styleClass="view-subtitle"/>
         </VBox>
 
@@ -40,18 +44,22 @@
                 <HBox alignment="CENTER_LEFT" spacing="12">
                     <Label text="Pré-visualização (Antes vs Depois)" styleClass="card-title"/>
                     <Region HBox.hgrow="ALWAYS"/>
-                    <Label text="Timestamp (s):" styleClass="text-secondary"/>
+                    <Label text="Instante (s):" styleClass="text-secondary"/>
                     <Label fx:id="lblTimestamp" text="0.0s" styleClass="badge, badge-neutral"/>
                 </HBox>
                 <Slider fx:id="sliderTimestamp" min="0" max="10" value="0" blockIncrement="0.5"/>
                 <HBox spacing="16" alignment="CENTER">
                     <VBox spacing="6" alignment="CENTER" HBox.hgrow="ALWAYS">
                         <Label text="Original" styleClass="text-muted"/>
-                        <ImageView fx:id="imgBefore" fitWidth="360" fitHeight="202" preserveRatio="true"/>
+                        <StackPane styleClass="preview-frame">
+                            <ImageView fx:id="imgBefore" fitWidth="300" fitHeight="170" preserveRatio="true"/>
+                        </StackPane>
                     </VBox>
                     <VBox spacing="6" alignment="CENTER" HBox.hgrow="ALWAYS">
                         <Label text="Com Filtros Aplicados" styleClass="text-muted"/>
-                        <ImageView fx:id="imgAfter" fitWidth="360" fitHeight="202" preserveRatio="true"/>
+                        <StackPane styleClass="preview-frame">
+                            <ImageView fx:id="imgAfter" fitWidth="300" fitHeight="170" preserveRatio="true"/>
+                        </StackPane>
                     </VBox>
                 </HBox>
                 <Label fx:id="lblPreviewNotice" text="" styleClass="text-secondary" wrapText="true"/>
@@ -60,16 +68,30 @@
             <!-- Add Filter Controls -->
             <VBox styleClass="card" spacing="12">
                 <Label text="Adicionar Filtro à Cadeia" styleClass="card-title"/>
-                <HBox spacing="10" alignment="CENTER_LEFT">
-                    <ComboBox fx:id="cmbFilterPreset" prefWidth="260"/>
-                    <TextField fx:id="txtParam1" promptText="Param 1 (ex: 1280)" prefWidth="130"/>
-                    <TextField fx:id="txtParam2" promptText="Param 2 (ex: 720)" prefWidth="130"/>
-                    <TextField fx:id="txtParam3" promptText="Param 3 (x/st)" prefWidth="110"/>
-                    <TextField fx:id="txtParam4" promptText="Param 4 (y/d)" prefWidth="110"/>
+                <FlowPane hgap="12" vgap="10" alignment="BOTTOM_LEFT">
+                    <VBox spacing="4">
+                        <Label text="Filtro" styleClass="field-label"/>
+                        <ComboBox fx:id="cmbFilterPreset" prefWidth="260"/>
+                    </VBox>
+                    <VBox fx:id="boxParam1" spacing="4">
+                        <Label fx:id="lblParam1" text="Parâmetro 1" styleClass="field-label"/>
+                        <TextField fx:id="txtParam1" prefWidth="140"/>
+                    </VBox>
+                    <VBox fx:id="boxParam2" spacing="4">
+                        <Label fx:id="lblParam2" text="Parâmetro 2" styleClass="field-label"/>
+                        <TextField fx:id="txtParam2" prefWidth="140"/>
+                    </VBox>
+                    <VBox fx:id="boxParam3" spacing="4">
+                        <Label fx:id="lblParam3" text="Parâmetro 3" styleClass="field-label"/>
+                        <TextField fx:id="txtParam3" prefWidth="140"/>
+                    </VBox>
+                    <VBox fx:id="boxParam4" spacing="4">
+                        <Label fx:id="lblParam4" text="Parâmetro 4" styleClass="field-label"/>
+                        <TextField fx:id="txtParam4" prefWidth="140"/>
+                    </VBox>
                     <Button text="Adicionar" onAction="#handleAddFilter" styleClass="button-primary"/>
-                </HBox>
-                <Label fx:id="lblParamHint" text="Dica: Resize usa Largura; Crop usa Largura, Altura, X, Y; Cor usa Brilho, Contraste, Saturação, Gamma."
-                       styleClass="text-muted"/>
+                </FlowPane>
+                <Label fx:id="lblParamHint" text="" styleClass="text-muted" wrapText="true"/>
             </VBox>
 
             <!-- Active Ordered Filter Chain -->
@@ -83,10 +105,18 @@
                 <Label fx:id="lblValidation" text="" styleClass="text-secondary" wrapText="true"/>
             </VBox>
 
+            <!-- Advanced Options / FFmpeg Command Preview -->
+            <TitledPane text="Opções Avançadas / Comando FFmpeg" expanded="false" styleClass="titled-pane">
+                <VBox spacing="8">
+                    <Label text="Prévia do comando FFmpeg gerado para a cadeia atual:" styleClass="field-label"/>
+                    <TextArea fx:id="txtCommandPreview" editable="false" wrapText="true" prefRowCount="3" styleClass="mono-field"/>
+                </VBox>
+            </TitledPane>
+
             <!-- Output & Execute -->
             <VBox styleClass="card" spacing="10">
                 <HBox spacing="10" alignment="CENTER_LEFT">
-                    <Label text="Destino:" styleClass="text-secondary"/>
+                    <Label text="Destino:" styleClass="field-label"/>
                     <TextField fx:id="txtOutputPath" HBox.hgrow="ALWAYS"/>
                     <Button text="Alterar..." onAction="#handleBrowseOutput" styleClass="button-outline"/>
                 </HBox>

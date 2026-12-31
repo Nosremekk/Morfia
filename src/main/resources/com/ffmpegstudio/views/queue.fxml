@@ -32,7 +32,7 @@
                 <HBox spacing="12" alignment="CENTER_LEFT">
                     <Button fx:id="btnAddBatch" text="Adicionar Arquivos em Lote..." onAction="#handleAddBatchFiles" styleClass="button-primary"/>
                     <VBox spacing="2">
-                        <Label text="Preset para novos itens:" styleClass="text-muted" style="-fx-font-size: 10px;"/>
+                        <Label text="Preset para novos itens:" styleClass="metric-label"/>
                         <ComboBox fx:id="cmbBatchPreset" prefWidth="240"/>
                     </VBox>
 

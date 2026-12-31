@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 
+<?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.CheckBox?>
 <?import javafx.scene.control.ComboBox?>
@@ -10,6 +11,7 @@
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.ColumnConstraints?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
@@ -22,8 +24,8 @@
 
     <VBox spacing="16">
         <VBox styleClass="view-header" spacing="4">
-            <Label text="Streams &amp; Metadados" styleClass="view-title"/>
-            <Label text="Inspeção avançada de faixas, remuxing sem recodificação e edição de tags do contêiner."
+            <Label text="Faixas &amp; Informações" styleClass="view-title"/>
+            <Label text="Escolha, reordene ou remova faixas de vídeo, áudio e legendas, e edite as informações do arquivo sem perder qualidade."
                    styleClass="view-subtitle"/>
         </VBox>
 
@@ -34,47 +36,54 @@
                 <Button text="Selecionar Mídia..." onAction="#handleSelectMedia" styleClass="button-outline"/>
                 <Label fx:id="lblMediaName" text="Nenhum arquivo selecionado" styleClass="card-title"/>
                 <Region HBox.hgrow="ALWAYS"/>
-                <Label text="Contêiner Saída:" styleClass="text-secondary"/>
+                <Label text="Formato de Saída:" styleClass="text-secondary"/>
                 <ComboBox fx:id="cmbContainer" prefWidth="130"/>
             </HBox>
 
-            <TabPane tabClosingPolicy="UNAVAILABLE" styleClass="card" style="-fx-padding: 0;">
+            <TabPane tabClosingPolicy="UNAVAILABLE" styleClass="card">
 
-                <!-- TAB 1: STREAMS & REMUXING -->
-                <Tab text="Streams &amp; Remuxing">
-                    <VBox spacing="14" style="-fx-padding: 20;">
-                        <Label text="Streams Detectadas (Índices Globais FFprobe)" styleClass="card-title"/>
-                        <Label text="Marque as faixas desejadas, reordene ou edite título/idioma/padrão. O remuxing preserva a qualidade original sem recodificar."
+                <!-- TAB 1: FAIXAS DO ARQUIVO -->
+                <Tab text="Faixas do Arquivo">
+                    <VBox spacing="14">
+                        <padding><Insets top="14"/></padding>
+                        <Label text="Faixas Encontradas no Arquivo" styleClass="card-title"/>
+                        <Label text="Marque as faixas que deseja manter, altere a ordem ou edite título, idioma e faixa padrão sem reconverter o arquivo."
                                styleClass="text-secondary"/>
                         <ListView fx:id="lvStreams" prefHeight="250" styleClass="list-view"/>
 
-                        <Label text="Capítulos Detectados" styleClass="card-title"/>
+                        <Label text="Capítulos Encontrados" styleClass="card-title"/>
                         <ListView fx:id="lvChapters" prefHeight="90" styleClass="list-view"/>
 
                         <HBox spacing="12" alignment="CENTER_RIGHT">
-                            <Button text="Adicionar Remux à Fila" onAction="#handleQueueRemux" styleClass="button-outline"/>
-                            <Button text="Remuxar (Stream Copy)" onAction="#handleExecuteRemux" styleClass="button-primary"/>
+                            <Button fx:id="btnQueueRemux" text="Adicionar à Fila" onAction="#handleQueueRemux" styleClass="button-outline"/>
+                            <Button fx:id="btnExecuteRemux" text="Salvar faixas sem reconverter (rápido)" onAction="#handleExecuteRemux" styleClass="button-primary"/>
                         </HBox>
                     </VBox>
                 </Tab>
 
-                <!-- TAB 2: METADADOS -->
-                <Tab text="Metadados Globais">
-                    <VBox spacing="14" style="-fx-padding: 20;">
-                        <Label text="Tags do Contêiner (Padrão FFmpeg)" styleClass="card-title"/>
+                <!-- TAB 2: INFORMAÇÕES DO ARQUIVO -->
+                <Tab text="Informações do Arquivo">
+                    <VBox spacing="14">
+                        <padding><Insets top="14"/></padding>
+                        <Label text="Informações Gerais (Metadados)" styleClass="card-title"/>
 
                         <GridPane hgap="16" vgap="10">
+                            <columnConstraints>
+                                <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS"/>
+                                <ColumnConstraints percentWidth="33.33" hgrow="ALWAYS"/>
+                                <ColumnConstraints percentWidth="33.34" hgrow="ALWAYS"/>
+                            </columnConstraints>
                             <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="0">
                                 <Label text="Título:" styleClass="text-secondary"/>
-                                <TextField fx:id="txtTitle" prefWidth="280"/>
+                                <TextField fx:id="txtTitle"/>
                             </VBox>
                             <VBox spacing="4" GridPane.columnIndex="1" GridPane.rowIndex="0">
                                 <Label text="Artista / Autor:" styleClass="text-secondary"/>
-                                <TextField fx:id="txtArtist" prefWidth="280"/>
+                                <TextField fx:id="txtArtist"/>
                             </VBox>
                             <VBox spacing="4" GridPane.columnIndex="2" GridPane.rowIndex="0">
                                 <Label text="Álbum:" styleClass="text-secondary"/>
-                                <TextField fx:id="txtAlbum" prefWidth="240"/>
+                                <TextField fx:id="txtAlbum"/>
                             </VBox>
 
                             <VBox spacing="4" GridPane.columnIndex="0" GridPane.rowIndex="1">
@@ -105,19 +114,19 @@
                         </GridPane>
 
                         <HBox spacing="20">
-                            <CheckBox fx:id="chkClearAll" text="Limpar todas as tags globais de metadados (-map_metadata -1)"/>
-                            <CheckBox fx:id="chkPreserveChapters" text="Preservar capítulos" selected="true"/>
+                            <CheckBox fx:id="chkClearAll" text="Remover todas as informações do arquivo"/>
+                            <CheckBox fx:id="chkPreserveChapters" text="Manter capítulos" selected="true"/>
                         </HBox>
 
                         <VBox styleClass="callout, callout-info" spacing="4">
-                            <Label text="Nota sobre remoção de metadados:" style="-fx-font-weight: bold; -fx-text-fill: #a5b4fc;"/>
-                            <Label text="A limpeza de tags remove metadados de contêiner/streams suportados pelo FFmpeg, mas não garante anonimização forense completa de todos os átomos binários ou fluxos internos."
+                            <Label text="Sobre a remoção de informações:" styleClass="callout-title"/>
+                            <Label text="Remove as informações de título, autor e descrição suportadas pelo formato do arquivo sem alterar o vídeo ou o áudio."
                                    styleClass="text-secondary" wrapText="true"/>
                         </VBox>
 
                         <HBox spacing="12" alignment="CENTER_RIGHT">
-                            <Button text="Adicionar à Fila" onAction="#handleQueueMeta" styleClass="button-outline"/>
-                            <Button text="Salvar Metadados (Stream Copy)" onAction="#handleExecuteMeta" styleClass="button-primary"/>
+                            <Button fx:id="btnQueueMeta" text="Adicionar à Fila" onAction="#handleQueueMeta" styleClass="button-outline"/>
+                            <Button fx:id="btnExecuteMeta" text="Salvar informações sem reconverter" onAction="#handleExecuteMeta" styleClass="button-primary"/>
                         </HBox>
                     </VBox>
                 </Tab>
