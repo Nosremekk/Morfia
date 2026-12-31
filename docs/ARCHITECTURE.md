@@ -1,6 +1,6 @@
-# Arquitetura do FFmpeg Studio
+# Arquitetura do Morfia
 
-O **FFmpeg Studio** adota uma variante da **Arquitetura Hexagonal (Ports and Adapters)** combinada com **Model-View-ViewModel (MVVM)** para a camada de apresentação desktop.
+O **Morfia** adota uma variante da **Arquitetura Hexagonal (Ports and Adapters)** combinada com **Model-View-ViewModel (MVVM)** para a camada de apresentação desktop.
 
 ```mermaid
 graph TD
@@ -16,13 +16,13 @@ graph TD
 ## 1. Princípios Arquiteturais
 
 ### Desacoplamento do Domínio
-O núcleo de negócio (`com.ffmpegstudio.domain`) não possui qualquer dependência com frameworks de interface gráfica (`javafx.*`), APIs nativas ou bibliotecas de terceiros como Jackson. O modelo é expresso em `records` imutáveis e interfaces (`Ports`).
+O núcleo de negócio (`com.ffmpegstudio.domain`) não possui dependência com frameworks de interface gráfica (`javafx.*`), APIs nativas ou bibliotecas de terceiros como Jackson. O modelo é expresso em `records` imutáveis, validadores puros e interfaces (`Ports`). O namespace Java `com.ffmpegstudio.*` foi preservado na `1.0.0-rc.1` por decisão de estabilidade (`KD-001`), mantendo a identidade pública centralizada em `AppIdentity`.
 
 ### Segurança na Execução de Processos
-A camada de infraestrutura (`FFmpegProcessExecutor` e `FFmpegCommandBuilder`) proíbe rigorosamente concatenações de strings para shell. Toda chamada utiliza `java.lang.ProcessBuilder` passando `List<String>`, blindando o software contra vulnerabilidades de injeção de parâmetros ou problemas com espaços e caracteres Unicode em nomes de arquivos.
+A camada de infraestrutura (`FFmpegProcessExecutor` e `FFmpegCommandBuilder`) proíbe concatenações de strings para shell (`/bin/sh -c`, `cmd.exe`). Toda chamada utiliza `java.lang.ProcessBuilder` passando `List<String>`, prevenindo injeção de parâmetros e problemas com espaços ou caracteres Unicode.
 
-### Modelo Assíncrono e Responsividade
-Processos demorados como codificação de vídeo, probes e leitura de filtros nunca são executados na thread principal da interface gráfica (`JavaFX Application Thread`). O utilitário `AsyncHelper` despacha tarefas para um pool de threads gerenciado e atualiza a interface via `Platform.runLater()`.
+### Modelo Assíncrono e Ciclo de Vida Seguro
+Operações externas (codificação, probes FFprobe, detecção de capacidades, Pass 1 do Loudnorm, descoberta de executáveis e leitura de histórico) executam fora da `JavaFX Application Thread` por meio de `AsyncHelper` e sincronizam com a UI via `Platform.runLater()`. O `AppContext` rastreia handles ativos tanto da fila quanto de operações diretas, garantindo confirmação ao fechar e encerramento limpo de processos `ffmpeg` e arquivos temporários `.~tmp_*`.
 
 ---
 
@@ -30,71 +30,31 @@ Processos demorados como codificação de vídeo, probes e leitura de filtros nu
 
 ### 1. Domínio (`com.ffmpegstudio.domain`)
 - **`model`**:
-  - `ExecutableInfo`: Estado de disponibilidade e versão de um executável no sistema.
-  - `CodecInfo`: Informações sobre codecs e suas capacidades (áudio, vídeo, decodificação, codificação).
-  - `FFmpegCapabilities`: Matriz de acelerações de hardware, encoders, decoders e filtros disponíveis.
-  - `AppSettings`: Configurações de diretórios, concorrência e caminhos de binários.
-  - `MediaFile`, `MediaMetadata`, `MediaStream`, `VideoStream`, `AudioStream`, `SubtitleStream`, `ChapterInfo`: Modelos imutáveis para representação técnica de mídias inspecionadas.
-  - `ConversionSettings`, `ContainerFormat`, `VideoCodecOption`, `AudioCodecOption`, `PresetSpeed`, `ResolutionPreset`: Parâmetros imutáveis de transcodificação.
-  - `ConversionPreset`: Definições predefinidas de receitas de conversão reutilizáveis e exportáveis.
-  - `MediaOperation`: Abstração unificada para qualquer operação de mídia executável pelo motor compartilhado.
-  - `TranscodeOperation`, `CompressOperation`, `AudioToolsOperation`, `TrimOperation`, `GenerateGifOperation`, `ExtractFramesOperation`, `PeriodicFramesOperation`, `ImageConversionOperation`, `ConcatOperation`, `SubtitleOperation`, `FilterOperation`, `StreamOperation`, `MetadataOperation`: Especializações tipadas com validação e geração de argumentos.
-  - `LoudnormMetrics`: Métricas medidas da 1ª passagem EBU R128 para normalização linear em 2 passagens.
-  - `WorkspaceMedia`: Modelo de item de mídia referenciado no workspace compartilhado.
-  - `JobHistoryEntry`: Snapshot serializável de histórico de fila com whitelist fechada de operações permitidas (`ALLOWED_OPERATION_TYPES`).
-  - `com.ffmpegstudio.domain.model.filter`: Motor tipado de filtros (`MediaFilter`, `VideoFilters`, `AudioFilters`, `FilterGraphBuilder`, `FilterValidationResult`, `PreviewResult`).
-  - `HardwareBackend`, `HardwareEncoderProbeResult`, `HardwareProbeReport`: Modelos de verificação em 3 níveis de aceleração por hardware.
-  - `OtherStream`: Representação de streams `data` e `attachment` além de `VideoStream`, `AudioStream` e `SubtitleStream`.
-  - `ConversionValidator`: Validação de regras e compatibilidades de conversão.
-  - `JobStatus`, `ProcessingJob`, `ProcessingProgress`: Estados da fila (incluindo `INTERRUPTED`), progresso e máquina de estados das tarefas.
+  - `AppIdentity`: metadados centralizados de produto, versão SemVer, mapeamento nativo (`RPM`/`DEB`/`MSI`) e licença.
+  - `ExecutableInfo`, `CodecInfo`, `FFmpegCapabilities`: representação de binários e capacidades detectadas.
+  - `AppSettings`: preferências de diretórios, idioma, tema, concorrência e caminhos de binários.
+  - `MediaFile`, `MediaMetadata`, `MediaStream`, `VideoStream`, `AudioStream`, `SubtitleStream`, `OtherStream`, `ChapterInfo`: modelos imutáveis de mídias inspecionadas.
+  - `ConversionSettings`, `ContainerFormat`, `VideoCodecOption`, `AudioCodecOption`, `PresetSpeed`, `ResolutionPreset`, `ConversionPreset`.
+  - `MediaOperation` e especializações tipadas: `TranscodeOperation`, `CompressOperation`, `AudioToolsOperation`, `TrimOperation`, `GenerateGifOperation`, `ExtractFramesOperation`, `PeriodicFramesOperation`, `ImageConversionOperation`, `ConcatOperation`, `SubtitleOperation`, `FilterOperation`, `StreamOperation`, `MetadataOperation`.
+  - `LoudnormMetrics`, `WorkspaceMedia`, `JobHistoryEntry` (com allowlist `ALLOWED_OPERATION_TYPES`), `FailureClassifier`, `OutputPathValidator`, `ConversionValidator`.
+  - `com.ffmpegstudio.domain.model.filter`: `MediaFilter`, `VideoFilters`, `AudioFilters`, `FilterGraphBuilder`, `FilterValidationResult`, `PreviewResult`.
+  - `HardwareBackend`, `HardwareEncoderProbeResult`, `HardwareProbeReport`.
+  - `JobStatus` (incluindo `INTERRUPTED`), `ProcessingJob`, `ProcessingProgress`.
 - **`port`**:
-  - `CapabilityDetectorPort`: Interface de detecção de capacidades.
-  - `MediaInspectionPort`: Interface de inspeção com FFprobe.
-  - `SettingsRepositoryPort`: Interface de persistência de configurações.
-  - `PresetRepositoryPort`: Interface de armazenamento e exportação/importação de presets.
-  - `QueueHistoryRepositoryPort`: Interface de persistência da fila pendente e histórico de tarefas.
-  - `ProcessExecutorPort`: Interface segura de execução de processos do sistema operacional.
+  - `CapabilityDetectorPort`, `MediaInspectionPort`, `SettingsRepositoryPort`, `PresetRepositoryPort`, `QueueHistoryRepositoryPort`, `ProcessExecutorPort`.
 
 ### 2. Aplicação (`com.ffmpegstudio.application`)
-- **`port.in`**:
-  - `DetectCapabilitiesUseCase`
-  - `AnalyzeMediaUseCase`
-  - `TranscodeMediaUseCase`
-  - `ManagePresetsUseCase`
-  - `ManageQueueUseCase`
-  - `ManageSettingsUseCase`
-- **`service`**:
-  - `DetectCapabilitiesService` (com cache e invalidação explícita)
-  - `AnalyzeMediaService`
-  - `TranscodeMediaService`
-  - `PresetService`
-  - `JobQueueService` (com persistência, recuperação de `INTERRUPTED` e duplicação)
-  - `MediaLibraryService`
-  - `MediaPreviewService`
-  - `FilterPreviewService`
-  - `HardwareAccelerationService`
-  - `FailureClassifier`
-  - `DiagnosticsService`
-  - `SettingsService`
+- **`port.in`**: `DetectCapabilitiesUseCase`, `AnalyzeMediaUseCase`, `TranscodeMediaUseCase`, `ManagePresetsUseCase`, `ManageQueueUseCase`, `ManageSettingsUseCase`.
+- **`service`**: `DetectCapabilitiesService`, `AnalyzeMediaService`, `TranscodeMediaService`, `PresetService`, `JobQueueService`, `MediaLibraryService`, `MediaPreviewService`, `FilterPreviewService`, `HardwareAccelerationService`, `DiagnosticsService`, `SettingsService`.
 
 ### 3. Infraestrutura (`com.ffmpegstudio.infrastructure`)
-- **`ffmpeg`**:
-  - `FFmpegProcessExecutor`: Gerenciador de processos com streaming assíncrono de progresso, cancelamento gracioso com controle de processos descendentes e limpeza segura de arquivos temporários.
-  - `FFmpegCommandBuilder`: Construtor determinístico de argumentos para `ProcessBuilder`.
-  - `FFmpegProgressParser`: Analisador de métricas do protocolo `-progress pipe:1`.
-  - `LoudnormMetricsParser`: Extrator do bloco JSON de estatísticas da 1ª passagem `loudnorm`.
-  - `FFprobeClient`: Parser de JSON estruturado do FFprobe com resiliência a valores faltantes e frações de taxa de quadros.
-  - `FFmpegCapabilityDetector`: Analisador de capacidades e versões de ferramentas instaladas.
-- **`config`**:
-  - `JsonSettingsRepository`: Armazenamento seguro de preferências do usuário em formato JSON (`~/.config/ffmpeg-studio/settings.json`).
-  - `JsonPresetRepository`: Armazenamento, exportação e importação de biblioteca de presets (`~/.config/ffmpeg-studio/presets.json`) com preservação de presets de fábrica.
-  - `JsonQueueHistoryRepository`: Armazenamento persistente de tarefas da fila e histórico (`~/.config/ffmpeg-studio/queue-history.json`).
-- **`filesystem`**:
-  - `FileSystemService`: Resolução de caminhos, validação de permissões de execução e localização de binários na variável `PATH`.
+- **`ffmpeg`**: `FFmpegProcessExecutor`, `FFmpegCommandBuilder`, `FFmpegProgressParser`, `LoudnormMetricsParser`, `FFprobeClient`, `FFmpegCapabilityDetector`.
+- **`config`**: `JsonSettingsRepository`, `JsonPresetRepository`, `JsonQueueHistoryRepository` (persistência atômica em JSON versionado).
+- **`filesystem`**: `FileSystemService`.
+- **`platform`**: `PlatformInfo`, `PlatformDirectories` (XDG Linux, `APPDATA`/`LOCALAPPDATA` Windows, `~/Library/*` macOS + migração não destrutiva de `~/.config/ffmpeg-studio` para `~/.config/morfia`), `ExecutableResolver`, `DesktopIntegrationService`, `ProcessLifecycleService`.
 
 ### 4. Apresentação (`com.ffmpegstudio.ui`)
-- **MVVM**:
-  - **Controllers**: `MainLayoutController`, `DashboardController`, `WorkspaceController`, `ConverterController`, `CompressionController`, `ToolsController`, `ConcatController`, `SubtitlesController`, `FiltersController`, `StreamsMetadataController`, `QueueController`, `HistoryController`, `SettingsController`.
-  - **ViewModels**: `MainViewModel`, `DashboardViewModel`, `ConverterViewModel`, `CompressionViewModel`, `ToolsViewModel`, `ConcatViewModel`, `SubtitlesViewModel`, `FiltersViewModel`, `StreamsMetadataViewModel`, `QueueViewModel`, `SettingsViewModel`.
-  - **Views**: Arquivos declarativos FXML (`main-layout.fxml`, `dashboard.fxml`, `workspace.fxml`, `converter.fxml`, `compression.fxml`, `tools.fxml`, `concat.fxml`, `subtitles.fxml`, `filters.fxml`, `streams-metadata.fxml`, `queue.fxml`, `history.fxml`, `settings.fxml`) com estilização através de folhas de estilo CSS (`dark-theme.css`, `light-theme.css`) e internacionalização (`I18n` com `pt_BR` e `en`).
-  - **Componentes Visuais**: `UiComponents`, `IconHelper` (ícones vetoriais SVG desenhados através de `SVGPath` com cores dinâmicas orientadas por estado).
+- **Bootstrap e Composição:** `Launcher`, `FFmpegStudioApp`, `AppContext` (suporta `createIsolated(...)` para isolamento completo em testes automatizados).
+- **Controllers (14):** `MainLayoutController`, `DashboardController`, `WorkspaceController`, `ConverterController`, `CompressionController`, `ToolsController`, `ConcatController`, `SubtitlesController`, `FiltersController`, `StreamsMetadataController`, `QueueController`, `HistoryController`, `SettingsController`, `SetupWizardController`.
+- **ViewModels (11):** `MainViewModel`, `DashboardViewModel`, `ConverterViewModel`, `CompressionViewModel`, `ToolsViewModel`, `ConcatViewModel`, `SubtitlesViewModel`, `FiltersViewModel`, `StreamsMetadataViewModel`, `QueueViewModel`, `SettingsViewModel`.
+- **Views e Design System:** 14 arquivos FXML em `src/main/resources/com/ffmpegstudio/views/`, estilização unificada em `base.css` + tokens `-mf-*` (`dark-theme.css` e `light-theme.css`), `UiComponents`, `IconHelper` (ícones vetoriais SVG *stroke-based* em `StackPane`), `AsyncHelper` e `I18n` (`pt_BR` e `en`).

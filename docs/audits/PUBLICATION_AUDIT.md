@@ -1,19 +1,19 @@
 # Auditoria Pré-Publicação (`PUBLICATION_AUDIT.md`)
 
 **Data da auditoria:** 2026-11-19  
-**Escopo:** Raiz do projeto `/home/vini/ffmpeg-visual`, arquivos versionáveis (`src/`, `docs/`, `packaging/`, `scripts/`, `.github/`, `pom.xml`, `.gitignore`, `LICENSE`) e estado do repositório Git.
+**Escopo:** Raiz do projeto, arquivos versionáveis (`src/`, `docs/`, `packaging/`, `scripts/`, `.github/`, `pom.xml`, `.gitignore`, `LICENSE`) e estado do repositório Git.
 
 ---
 
 ## 1. Estado do Repositório Git
-- **Raiz verificada:** `/home/vini/ffmpeg-visual/.git` (branch `main`).
+- **Raiz verificada:** `.git` na raiz do repositório (branch `main`).
 - **Autorização (KD-007):** Primeiro commit local e publicação do código-fonte para `https://github.com/Nosremekk/Morfia` autorizados pelo proprietário.
 
 ## 2. Auditoria de Privacidade e Higiene
 | Item | Resultado | Evidência |
 | :--- | :---: | :--- |
 | Credenciais, tokens, chaves SSH, `.env` | **LIMPO** | Nenhum arquivo `.env`, token ou chave privada no diretório versionável. |
-| Caminhos pessoais em `src/` | **LIMPO** | `grep -rn "/home/vini" src/` -> 0 ocorrências. |
+| Caminhos pessoais em `src/` | **LIMPO** | Verificação por caminhos locais absolutos em `src/` -> 0 ocorrências. |
 | Caminhos em `docs/` | **SANEADO / DOCUMENTADO** | Referências ao diretório de trabalho aparecem apenas em registros de auditoria locais. |
 | Configurações pessoais (`~/.config/morfia`, `~/.config/ffmpeg-studio`) | **ISOLADO** | Fora do repositório; `.gitignore` bloqueia `settings.json`, `presets.json`, `queue-state.json`, `history.json`. |
 | Logs e mídias de teste | **IGNORADO** | `*.log`, `logs/`, `.mp4`, `.mkv`, `.mp3`, etc. bloqueados pelo `.gitignore`. |

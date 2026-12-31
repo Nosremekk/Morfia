@@ -41,7 +41,7 @@ O relatório de fechamento da Fase 3 declarou corretamente o total de **55 teste
 ## 2. Investigação do Código 128 (`git status`)
 
 O comando `git status` retornou `exit code 128` (`fatal: not a git repository (or any parent up to mount point /)`).  
-**Diagnóstico**: O diretório `/home/vini/ffmpeg-visual` não foi inicializado como repositório Git (ausência do diretório `.git`). Conforme as diretrizes, nenhum repositório foi inicializado automaticamente.
+**Diagnóstico**: O diretório raiz do projeto não havia sido inicializado como repositório Git (ausência do diretório `.git`). Conforme as diretrizes, nenhum repositório foi inicializado automaticamente.
 
 ---
 

@@ -3,6 +3,24 @@
 Todas as alterações notáveis deste projeto serão documentadas neste arquivo.
 O formato segue o padrão [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Adicionado
+- **Auditoria Geral de UX, UI, Arquitetura e QA (`docs/audits/general-audit-2026-12/`):** diagnóstico técnico estruturado em 4 frentes (Design System, Arquitetura/Produto, QA/Testes e Fluxos de Usuário Final).
+- **Design System Unificado (`base.css` + tokens `-mf-*`):** folha estrutural compartilhada com 41 tokens Looked-Up Colors em paridade total entre tema escuro (*Morfia Workstation*) e tema claro (*Morfia Daylight*), incluindo estilização completa de controles nativos JavaFX (`TextArea`, `CheckBox`, `RadioButton`, `Separator`, `Tooltip`, `ContextMenu`, `Spinner`, `DialogPane`).
+- **Hub Início e Sidebar Agrupada:** barra lateral organizada em 5 grupos semânticos com contador dinâmico `Fila (N)` e rodapé de status clicável; tela inicial redesenhada em português com Dropzone amigável e 6 cards de ação rápida.
+- **Modo Simples vs. Opções Avançadas:** controles técnicos, logs e prévia de comando FFmpeg recolhidos em `TitledPane` nas telas de Conversão, Compressão, Ferramentas, Filtros e Juntar Vídeos; legenda intuitiva no controle de qualidade CRF; botões `Abrir Arquivo` e `Abrir Pasta` pós-conclusão; controles dinâmicos por filtro em `Filtros` e por ação em `Legendas`; detecção automática de modo em `Juntar Vídeos`; `Configurações` reorganizada em 3 abas limpas (**Geral**, **Desempenho & GPU**, **FFmpeg & Capacidades**).
+- **Cobertura de Testes de Regressão e ViewModels:** expansão da suíte automatizada de **106 para 159 testes** (43 classes), incluindo `OutputPathValidatorTest`, `TranscodeMediaServiceTest`, `AppContextLifecycleTest`, `UiRegressionBugsTest`, testes unitários de ViewModels e isolamento de `FxmlLoadingTest` via `AppContext.createIsolated(...)`.
+
+### Corrigido
+- **Progresso da Fila (bug de 100x):** normalização da barra de progresso para `0.0..1.0` e percentual `0%..100%` em `JobQueueService`, `QueueViewModel` e `QueueController`.
+- **Bloqueios na `JavaFX Application Thread`:** execução assíncrona de `CompressionViewModel.initCodecs()`, `getCapabilities()` nos ViewModels, Pass 1 do Two-Pass Loudnorm em `TranscodeMediaService`, `SetupWizardController.autoDiscoverExecutables()`, `HistoryController.refresh()` e exportação de diagnósticos.
+- **Primeiro Uso sem FFmpeg e Encerramento Seguro:** desabilitação correta de ferramentas dependentes e atalhos quando o FFmpeg não está disponível; rastreamento de operações diretas no `AppContext` com confirmação ao fechar e encerramento limpo de processos `ffmpeg` e `.~tmp_*`.
+- **Integridade de Bindings e Fluxos:** `unbindBidirectional` em `StreamsMetadataController.StreamItemCell`, contagem imediata de legendas em `SubtitlesViewModel`, preservação de extensão não-MP4 no corte rápido (`Trim`), tratamento amigável de colisão de destino na fila, remoção de jobs finalizados (`COMPLETED`/`FAILED`/`CANCELLED`/`INTERRUPTED`), persistência completa de mutações da fila, proteção contra sobrescrita (`OutputPathValidator`) e tradução amigável de erros (`FailureClassifier`).
+- **Renderização de Ícones e Estilos:** correção de ícones vetoriais *stroke-based* em `IconHelper` (encapsulados em `StackPane` de tamanho fixo), remoção de 100% dos estilos inline hardcoded em FXMLs e Controllers, eliminação de mistura inglês/português e aplicação automática do tema ativo nos diálogos `Alert`.
+
+---
+
 ## [1.0.0-rc.1] — 2026-11-21 (Primeira Release Candidate Pública)
 
 Publicada oficialmente no GitHub: [Morfia v1.0.0-rc.1](https://github.com/Nosremekk/Morfia/releases/tag/v1.0.0-rc.1)  

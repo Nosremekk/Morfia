@@ -4,84 +4,80 @@
 
 # Morfia — Multimedia Processing Studio
 
-> **Versão atual / Current version:** `1.0.0-rc.1` (Release Candidate)  
+> **Última Release Pública:** [`v1.0.0-rc.1`](https://github.com/Nosremekk/Morfia/releases/tag/v1.0.0-rc.1) (Pre-release) · **Branch `main`:** melhorias pós-RC1 (estabilização de UI/fila, design system unificado e simplificação de fluxos)  
 > **Projeto independente:** Morfia utiliza executáveis externos do FFmpeg e FFprobe e não é afiliado ou endossado pelo projeto FFmpeg.
 
 ---
 
-## 🇧🇷 Português (Brasil)
+## Português (Brasil)
 
 ### 1. Apresentação
-**Morfia** é uma estação de trabalho multimídia de código aberto que oferece uma interface visual para processamento local de vídeo, áudio, imagens e outros arquivos de mídia utilizando FFmpeg.
+**Morfia** é uma estação de trabalho multimídia desktop de código aberto (licença **MIT**), construída em **Java 25** e **JavaFX 24**, que oferece uma interface gráfica moderna, **local-first e 100% offline** para processamento de vídeo, áudio e imagens utilizando **FFmpeg** e **FFprobe** externos — sem telemetria e sem exigir interação direta com a linha de comando.
 
-O objetivo é tornar ferramentas profissionais de processamento multimídia acessíveis sem exigir interação direta com a linha de comando, mantendo operação 100% offline, local-first e sem telemetria.
+### 2. Principais Funcionalidades
+Consulte a matriz detalhada em [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md):
 
-### 2. Screenshots
-Capturas de tela interativas da versão `1.0.0-rc.1` ainda não foram anexadas a este repositório (nenhuma imagem sintética ou fabricada é exibida). A interface adota estética técnica retrô inspirada em estações de trabalho dos anos 1990 e 2000, com tema escuro (`dark-theme.css`) e tema claro (`light-theme.css`).
+- **Hub Início e Navegação Simplificada:** tela inicial orientada ao objetivo com Dropzone direta e 6 atalhos rápidos; barra lateral organizada em grupos (*Início*, *Tarefas Rápidas*, *Avançado*, *Atividade* e *Sistema*) com contador dinâmico na Fila.
+- **Modo Simples vs. Opções Avançadas:** configurações comuns expostas em linguagem clara (com legenda intuitiva no controle de qualidade CRF e perfis por objetivo como *WhatsApp/E-mail*, *Discord/Redes* e *Economizar Espaço*), enquanto codecs, presets de velocidade, logs e prévia de comando FFmpeg ficam recolhidos em `Opções Avançadas`.
+- **Conversão e Compressão:** MP4, MKV e WebM com H.264 (`libx264`), H.265 (`libx265`), AAC, stream copy, comparativo antes/depois e atalhos `Abrir Arquivo` / `Abrir Pasta` após concluir.
+- **Corte, Áudio e GIFs:** corte instantâneo (stream copy preservando contêiner) ou exato (recodificação), extração/conversão de áudio (MP3, AAC, FLAC, WAV), nivelamento de volume EBU R128 (`loudnorm` em 1 ou 2 passagens assíncronas), criação de GIFs otimizados em 2 passagens (`palettegen`/`paletteuse`) e captura de frames.
+- **Juntar Vídeos (Concatenação):** seleção automática entre união instantânea (clipes compatíveis) e ajuste automático de formatos (normalização + `anullsrc`).
+- **Filtros, Legendas e Faixas/Informações:** motor tipado de filtros com pré-visualização Antes/Depois e campos dinâmicos por filtro; extração, incorporação selecionável e fixação (burn-in) de legendas com controles contextuais; inspeção e remux de streams e edição/limpeza seletiva de metadados.
+- **Fila Persistente, Histórico e Diagnósticos:** concorrência configurável, recuperação segura de tarefas `INTERRUPTED`, proteção ao fechar o aplicativo durante execuções diretas ou em fila, central de diagnóstico sanitizada e assistente de configuração do FFmpeg em 9 etapas.
+- **Design System Unificado:** temas escuro (*Morfia Workstation*) e claro (*Morfia Daylight*) com paridade completa via tokens CSS (`base.css` + Looked-Up Colors `-mf-*`), ícones vetoriais SVG (`IconHelper`) e zero emojis na interface.
 
-### 3. Funcionalidades
-Consulte a classificação completa em [docs/FEATURE_MATRIX.md](docs/FEATURE_MATRIX.md):
-- **Estáveis:** Inspeção técnica via FFprobe JSON, conversão MP4/MKV, compressão dedicada com CRF, extração e normalização de áudio EBU R128 (`loudnorm` em 1 ou 2 passagens), cortes rápidos e precisos, GIF animado em 2 passagens, extração periódica de frames, conversão de imagens, concatenação rápida e compatível, legendas (extração, incorporação e burn-in), motor tipado de filtros, gerenciamento de streams e metadados, biblioteca compartilhada, fila persistente com recuperação `INTERRUPTED`, histórico, diagnósticos locais sanitizados, atalhos de teclado e assistente de configuração do FFmpeg em 9 etapas.
-- **Parciais / Experimentais:** Preview de vídeo por proxy e forma de onda/reprodução PCM; aceleração por hardware (`VAAPI`) com sondagem real em 3 níveis (dependente do driver e pacote FFmpeg do sistema).
+### 3. Download e Instalação
+Os pacotes da primeira Release Candidate ([`v1.0.0-rc.1`](https://github.com/Nosremekk/Morfia/releases/tag/v1.0.0-rc.1)) incluem runtime Java 25 e JavaFX 24 integrados:
 
-### 4. Plataformas
-- **Validado localmente:** Linux `x86_64` (Fedora Linux 44, OpenJDK 25, JavaFX 24).
-- **Suporte planejado (não validado em execução nativa local):** Linux Ubuntu/Debian `x86_64`, Windows `x86_64`, macOS `arm64` e `x86_64`. Consulte [docs/MULTIPLATFORM_VALIDATION.md](docs/MULTIPLATFORM_VALIDATION.md).
+- **Linux (`x86_64`):** `.tar.gz` portátil, `.rpm` (Fedora/RHEL) e `.deb` (Ubuntu 24.04/Debian).
+- **Windows (`x86_64`):** `.zip` portátil, `.exe` e `.msi` (sem assinatura Authenticode).
+- **macOS (`arm64`/`x86_64`):** compilação e testes aprovados em CI, mas instaladores `.dmg`/`.pkg` ficaram fora da RC1.
 
-### 5. Instalação
-Na versão `1.0.0-rc.1`, o pacote distribuível Linux gerado localmente é a distribuição portátil `morfia-1.0.0-rc.1-linux-x64.tar.gz` (com runtime Java 25 e JavaFX 24 integrados).
+Para executar a distribuição portátil Linux:
 ```bash
 tar -xzf morfia-1.0.0-rc.1-linux-x64.tar.gz
 ./morfia/bin/morfia
 ```
-Pacotes `.rpm`, `.deb`, `.exe`, `.msi` e `.dmg` possuem scripts preparados em `packaging/`, mas dependem de ferramentas ou runners específicos não presentes no ambiente local atual.
+Verifique a integridade dos downloads usando o arquivo `SHA256SUMS` anexado à release:
+```bash
+sha256sum -c --ignore-missing SHA256SUMS
+```
 
-### 6. Configuração do FFmpeg
-**Morfia não inclui nem baixa executáveis do FFmpeg ou FFprobe.** Ao abrir pela primeira vez, utilize o **Assistente FFmpeg** para detectar automaticamente ou apontar manualmente os binários instalados no sistema. Consulte [docs/INSTALLATION.md](docs/INSTALLATION.md).
+### 4. Configuração do FFmpeg
+**Morfia não inclui nem baixa executáveis do FFmpeg ou FFprobe.** Instale-os no sistema conforme [docs/INSTALLATION.md](docs/INSTALLATION.md) e utilize o **Assistente FFmpeg** para detectar automaticamente ou apontar os binários. O aplicativo abre normalmente mesmo sem FFmpeg instalado, desabilitando apenas as ferramentas dependentes.
 
-### 7. Primeiros Passos
-1. Abra o Morfia e conclua o **Assistente FFmpeg** (ou clique em *Configurar Depois* para navegar pela interface).
-2. Importe arquivos na aba **Biblioteca** ou selecione uma mídia diretamente no **Converter**, **Compressão** ou **Ferramentas**.
-3. Envie tarefas para a **Fila de Tarefas** e acompanhe progresso, logs e histórico.
-
-### 8. Build a partir do Código-Fonte
-Pré-requisitos: JDK 25+, Maven 3.9+, FFmpeg e FFprobe instalados (para testes de integração).
+### 5. Build a partir do Código-Fonte
+Pré-requisitos: **JDK 25+**, **Maven 3.9+**, **FFmpeg** e **FFprobe** (necessários para os testes de integração).
 ```bash
 mvn clean compile
-mvn clean verify
+mvn clean test
 mvn javafx:run
 ```
 
-### 9. Arquitetura
-Arquitetura Hexagonal Simplificada combinada com MVVM (`domain`, `application`, `infrastructure` e `ui`). O domínio permanece isolado de JavaFX e de chamadas diretas ao sistema operacional; processos externos são invocados exclusivamente via `ProcessBuilder` com listas estruturadas (`List<String>`). Consulte [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+### 6. Arquitetura e Qualidade
+- **Arquitetura Hexagonal Simplificada + MVVM** (`domain`, `application`, `infrastructure`, `ui`): domínio puro isolado de JavaFX; invocação de subprocessos exclusivamente via `ProcessBuilder(List<String>)` sem shell; operações de I/O e FFmpeg executadas fora da `JavaFX Application Thread`. Consulte [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) e [docs/UI_DESIGN_SYSTEM.md](docs/UI_DESIGN_SYSTEM.md).
+- **Testes automatizados:** suíte JUnit 5 com **159 testes em 43 classes** (testes unitários de domínio e ViewModels, testes de integração com mídias sintéticas FFmpeg/FFprobe, testes de ciclo de vida/regressão e carregamento de todas as 14 telas FXML no toolkit real do JavaFX).
 
-### 10. Testes
-Suíte automatizada executada via `mvn clean verify` (JUnit 5, testes unitários, testes de integração com FFmpeg/FFprobe reais e carregamento de todas as 14 telas FXML no Toolkit JavaFX).
+### 7. Limitações Conhecidas
+- **macOS:** sem instalador nativo `.dmg`/`.pkg` distribuído na `v1.0.0-rc.1`.
+- **Windows:** instaladores sem assinatura Authenticode comercial (Windows SmartScreen pode exibir aviso de editor desconhecido).
+- **Aceleração por Hardware (`VAAPI`):** sondagem real em 3 níveis sem fallback silencioso; disponibilidade depende dos drivers e encoders do FFmpeg instalados no host.
+- **Screenshots:** capturas de tela interativas ainda não foram adicionadas a `docs/screenshots/`.
+- **Testes manuais multiplataforma:** validação interativa humana em Windows e Ubuntu permanece pendente conforme [docs/MULTIPLATFORM_VALIDATION.md](docs/MULTIPLATFORM_VALIDATION.md).
 
-### 11. Contribuições
-Consulte [CONTRIBUTING.md](CONTRIBUTING.md) e [AGENTS.md](AGENTS.md) para diretrizes de arquitetura, convenção de commits e regras de segurança.
-
-### 12. Roadmap
-O roadmap original planejado encerra-se nesta etapa de preparação da **`v1.0.0-rc.1`**, aguardando validação multiplataforma nos runners nativos e revisão final do proprietário antes da eventual promoção para `v1.0.0`.
-
-### 13. Licença
-Distribuído sob a **Licença MIT** (`Copyright (c) 2026 Emerson Vinicius Santos de Santana`). Consulte [LICENSE](LICENSE) e [docs/LICENSING.md](docs/LICENSING.md).
-
-### 14. Avisos de Dependências
-Consulte [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) para o inventário completo de dependências de terceiros (OpenJDK 25, JavaFX 24, Jackson, SLF4J, Logback) e a separação jurídica dos executáveis externos FFmpeg/FFprobe.
-
-### 15. Limitações Conhecidas
-- Suporte nativo em Windows e macOS ainda não foi validado em hardware/runners correspondentes.
-- Instaladores Windows e macOS não possuem assinatura digital Authenticode ou notarização Apple nesta release candidate.
-- Aceleração por hardware VAAPI no Linux depende de drivers e encoders disponíveis no FFmpeg do host.
+### 8. Contribuições, Licença e Avisos de Terceiros
+- **Contribuições:** consulte [CONTRIBUTING.md](CONTRIBUTING.md) e [AGENTS.md](AGENTS.md).
+- **Licença:** distribuído sob a **Licença MIT** (`Copyright (c) 2026 Emerson Vinicius Santos de Santana`). Consulte [LICENSE](LICENSE) e [docs/LICENSING.md](docs/LICENSING.md).
+- **Terceiros:** consulte [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) para o inventário de dependências (OpenJDK 25, JavaFX 24, Jackson, SLF4J, Logback) e a separação jurídica dos executáveis externos FFmpeg/FFprobe.
 
 ---
 
-## 🇺🇸 English
+## English
 
-**Morfia** (*Multimedia Processing Studio*) is an open-source, local-first, 100% offline desktop multimedia workstation for converting, editing, inspecting and processing local media files using external **FFmpeg** and **FFprobe**, built with **Java 25** and **JavaFX 24** (Simplified Hexagonal Architecture + MVVM).
+**Morfia** (*Multimedia Processing Studio*) is an open-source, local-first, 100% offline desktop multimedia workstation built with **Java 25** and **JavaFX 24** (Simplified Hexagonal Architecture + MVVM) for converting, compressing, trimming, merging, filtering, inspecting and batch-processing local media files using external **FFmpeg** and **FFprobe**.
 
-- **No Bundled FFmpeg Binaries:** Users configure local FFmpeg and FFprobe binaries through a 9-step Setup Wizard ([docs/INSTALLATION.md](docs/INSTALLATION.md)).
-- **Platforms:** Locally validated on Fedora Linux `x86_64`; Windows `x86_64` and macOS `arm64`/`x86_64` are planned and pending native runner validation ([docs/MULTIPLATFORM_VALIDATION.md](docs/MULTIPLATFORM_VALIDATION.md)).
-- **Build & Test:** `mvn clean verify` and `mvn javafx:run`.
+- **Public Release Candidate:** [`v1.0.0-rc.1`](https://github.com/Nosremekk/Morfia/releases/tag/v1.0.0-rc.1) — Linux (`tar.gz`, `rpm`, `deb`) and Windows (`zip`, `exe`, `msi`) binaries with bundled Java 25 / JavaFX 24 runtime and `SHA256SUMS`.
+- **No Bundled FFmpeg Binaries:** Users configure local FFmpeg and FFprobe binaries through the built-in Setup Wizard ([docs/INSTALLATION.md](docs/INSTALLATION.md)).
+- **Unified Design System & Simple/Advanced UX:** Shared `base.css` with `-mf-*` tokens across dark (*Morfia Workstation*) and light (*Morfia Daylight*) themes, grouped navigation, goal-oriented home hub, and collapsible advanced controls.
+- **Build & Test:** `mvn clean test` (159 automated tests across 43 test classes, including all 14 FXML views) and `mvn javafx:run`.
 - **License:** [MIT License](LICENSE) (`Copyright (c) 2026 Emerson Vinicius Santos de Santana`). See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

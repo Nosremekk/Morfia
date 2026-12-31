@@ -1,7 +1,7 @@
 # Baseline da Fase 6.16 (`PHASE_6_16_BASELINE.md`)
 
 **Data da auditoria:** 2026-11-19  
-**Diretório do projeto:** `/home/vini/ffmpeg-visual`
+**Diretório do projeto:** `<raiz-do-repositório>`
 
 ---
 

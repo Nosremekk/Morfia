@@ -17,7 +17,7 @@ Execução de `mvn clean verify` finalizada com `BUILD SUCCESS` (`exit code 0`).
 
 ## 2. Controle de Versão (Git)
 
-- O diretório `/home/vini/ffmpeg-visual` corresponde à raiz do projeto e já possui um repositório `.git` inicializado (sem repositório ancestral conflitante).
+- O diretório raiz do projeto já possui um repositório `.git` inicializado (sem repositório ancestral conflitante).
 - `.gitignore` foi expandido para cobrir artefatos Maven/Java (`target/`, `*.class`, `*.jar`), logs, arquivos temporários (`*.~tmp_*`, `hs_err_pid*`), caches locais (`.ffmpegstudio-cache/`), configurações pessoais (`settings.json`, `presets.json`, `queue.json`, `history.json`), IDEs e mídias utilizadas em testes manuais.
 
 ---
